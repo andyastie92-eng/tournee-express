@@ -1,0 +1,1 @@
+[{"version":"avant","renderer":"secours","samples":60,"medianRenderMs":90.90000000037253,"p95RenderMs":109.29999999981374},{"version":"apres","renderer":"secours","samples":60,"medianRenderMs":66.5,"p95RenderMs":86}]

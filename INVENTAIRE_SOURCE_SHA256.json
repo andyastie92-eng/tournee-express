@@ -1,0 +1,600 @@
+{
+  "commit": "5f643f3febbb34f0d3739394144005a11d62193e",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 31,
+      "sha256": "c9b7f91ff5e8e596c26e34a6d81d058359cee6edd2629ba0c4302da9debc97a8"
+    },
+    {
+      "path": ".openai/hosting.json",
+      "bytes": 77,
+      "sha256": "149292bae8a15802c273100a78ac897cb18b702f00d68ddf30bc76345f26c2bd"
+    },
+    {
+      "path": "docs/captures-escales/accueil.jpg",
+      "bytes": 143642,
+      "sha256": "77ce460a116294ed3bdd5e078af3d3ffd97d1c00642e20e270f6a68814279492"
+    },
+    {
+      "path": "docs/captures-escales/carnet.jpg",
+      "bytes": 163638,
+      "sha256": "cc485dd8e823f4bd4b7717e11260781306b65c307d4cdf1ae7e97d48f03b98a3"
+    },
+    {
+      "path": "docs/captures-escales/rue.jpg",
+      "bytes": 138040,
+      "sha256": "a63d057107d24bcd2adb28c29ac3c4aeb93a3b48865ec8c3f4c30d99ca36c22d"
+    },
+    {
+      "path": "docs/captures-graphismes/apres-andy.jpg",
+      "bytes": 55399,
+      "sha256": "ed4ac404745d0291c96e28bd2cca8a46c8262fb331a3a4eba3bbcbc084e1788d"
+    },
+    {
+      "path": "docs/captures-graphismes/apres-bourg.jpg",
+      "bytes": 53170,
+      "sha256": "499d9cf7294cd3e15dc1dbcbd50710f19e2b8c16de483e9d8024b86b1f66ab9b"
+    },
+    {
+      "path": "docs/captures-graphismes/scene-ocean.jpg",
+      "bytes": 31910,
+      "sha256": "0fb79e0847b525c49b3e44cd27a649001ef1fd1c16425381d84c9c8e61f8820b"
+    },
+    {
+      "path": "docs/captures-graphismes/scene-quartier.jpg",
+      "bytes": 73297,
+      "sha256": "75a683a14174b94a9a8a16a7c9e01175c7341eca5e61cc3c57ad71e42b84e03a"
+    },
+    {
+      "path": "docs/captures-histoires/aviation.jpg",
+      "bytes": 161758,
+      "sha256": "0a1c67b921c01c049f7d838e0d4e18bedc220f9dd29f24e29699ee733bc3827e"
+    },
+    {
+      "path": "docs/captures-histoires/mobile.jpg",
+      "bytes": 81872,
+      "sha256": "06cf7a8e0938966b043aa089298fc11190cf2e128110fa8406d027c2e2b1dae3"
+    },
+    {
+      "path": "docs/captures-histoires/resiniers.jpg",
+      "bytes": 161065,
+      "sha256": "1733031a453e9ca55882ba55e0010a0018eb641ee89a421bbfbf0dde31a1f5da"
+    },
+    {
+      "path": "docs/captures-plaisir/defis.jpg",
+      "bytes": 140881,
+      "sha256": "5f4a944fdb8cc363fc39d77dca180ef796078176eb0913bb92a0915b87b88a78"
+    },
+    {
+      "path": "docs/captures-plaisir/mobile.jpg",
+      "bytes": 57739,
+      "sha256": "2737712d33605b69201909d6a7548a682a05581f0b970fc75e70b812b76d77ab"
+    },
+    {
+      "path": "docs/captures-plaisir/rencontre.jpg",
+      "bytes": 159698,
+      "sha256": "beac0805a8ff1094ef72fcf1e84959a0e69681d05e756120b94c407322994357"
+    },
+    {
+      "path": "docs/captures-plaisir/tampons.jpg",
+      "bytes": 161527,
+      "sha256": "52e75bff3d315de7d47f9d1dc128f83be09845d704ab89fefac1d08ee036a209"
+    },
+    {
+      "path": "docs/captures-pnj/livraison-mobile-controle.jpg",
+      "bytes": 70208,
+      "sha256": "4382a7b1c1e0db5985cc0a21cc6ef941f022af2bbe473e86e0e93cb45ccc94c8"
+    },
+    {
+      "path": "docs/captures-pnj/promenade.jpg",
+      "bytes": 91509,
+      "sha256": "5a72d9a5cc0797ab1661a83c82228eb2434768b82110c53fc01d34ebfe435681"
+    },
+    {
+      "path": "docs/captures-pnj/terrasse.jpg",
+      "bytes": 120376,
+      "sha256": "6ea14a6b3820cfa028b8b6c0cf209f3cb40b1029634d3e3dfb0c6d28b58032b7"
+    },
+    {
+      "path": "docs/captures-vie-du-quartier/carte-postale.jpg",
+      "bytes": 22129,
+      "sha256": "aa1d47549e3dcc2c5b2d167ae60395c1fbc51bbdad0c37ce66f113c905dde7da"
+    },
+    {
+      "path": "docs/captures-vie-du-quartier/littoral-3d.jpg",
+      "bytes": 49413,
+      "sha256": "a08875b6e9a935d816c67fa689e97a891b565bb0cffd4fe99aed342def0108d5"
+    },
+    {
+      "path": "docs/captures-vie-du-quartier/mesure-comparative.json",
+      "bytes": 216,
+      "sha256": "67f4283314b9e5b3ccfafdac206f49716856a8424809a7bb4e253ec49a5f073e"
+    },
+    {
+      "path": "docs/captures-vie-du-quartier/rencontres-mobile.jpg",
+      "bytes": 54282,
+      "sha256": "2f870571d78473c1960c48748448ef039a978f8e04ff054358f6a4015e2558c2"
+    },
+    {
+      "path": "docs/verification-escales.md",
+      "bytes": 6774,
+      "sha256": "0949d451a3283c3e0604d8e67d1e77bed85cad619265998c98f543363b2d05b9"
+    },
+    {
+      "path": "docs/verification-graphismes.md",
+      "bytes": 2978,
+      "sha256": "0619bb81c4c17c6973f9a4898b832c318eaa53fe4178782c7fb12762041d2a22"
+    },
+    {
+      "path": "docs/verification-histoires.md",
+      "bytes": 6327,
+      "sha256": "cd051d87ac44ba1a1f050ff918a48c2afab877a3815335eea58e32608ad26f9d"
+    },
+    {
+      "path": "docs/verification-jeu.md",
+      "bytes": 5162,
+      "sha256": "6ba6604835b4374c078f8e2ec7a39b1a132d156eb28e0f5780d92d2f6415a511"
+    },
+    {
+      "path": "docs/verification-plaisir.md",
+      "bytes": 6672,
+      "sha256": "6fee8fb4a2c3fc48e1227e777818dd5210bec236d7a47f0fd48315b8eb7a4d5f"
+    },
+    {
+      "path": "docs/verification-pnj.md",
+      "bytes": 6270,
+      "sha256": "52598218b5b07cf5ffe5bd25164aaa91bc4a429bc71452305eeeda1449f86b03"
+    },
+    {
+      "path": "docs/verification-vie-du-quartier.md",
+      "bytes": 5487,
+      "sha256": "5ee7e4c7a70c3ccd1441ca5f9f8cc7b80ce86e512ca436704e796e62b9b4144e"
+    },
+    {
+      "path": "drizzle/0000_speed_food_rewards.sql",
+      "bytes": 1243,
+      "sha256": "403b1d4a11f826500cc8946e9fabfb830cca5d1dbf368ad9c863d408f71d5658"
+    },
+    {
+      "path": "drizzle/0001_local_journal_and_invites.sql",
+      "bytes": 420,
+      "sha256": "3db4d787618155b37cd7aaaf643d410c37f1f0be0a876127e4f092da01d0b40e"
+    },
+    {
+      "path": "drizzle/0002_delivery_credit_rates.sql",
+      "bytes": 766,
+      "sha256": "4a8c00b5fbf221b345baf217aa38a2eb595bb60daa710b8025fe27ee6a581325"
+    },
+    {
+      "path": "drizzle/0003_lifetime_stats.sql",
+      "bytes": 759,
+      "sha256": "27a0e6cf1b18533f1a7c0c82656d5610b23cbde50be407fdf32b800b25eaee37"
+    },
+    {
+      "path": "drizzle/0004_living_community.sql",
+      "bytes": 990,
+      "sha256": "fb68b0a3915e2dcccd8324e2403c3198e94b62f72a3bf29665da2b9fd0b4d9a3"
+    },
+    {
+      "path": "drizzle/meta/_journal.json",
+      "bytes": 625,
+      "sha256": "0b45e393cf041b6f632c550f32206c1214ed1d5fccb837c975e73e37c48dac78"
+    },
+    {
+      "path": "package.json",
+      "bytes": 376,
+      "sha256": "748fe9c4a41eb90f17caf676c0ed17f3e10f53cfee7f0a7bb0112b88cd7d1d30"
+    },
+    {
+      "path": "public/ambient-life.mjs",
+      "bytes": 682,
+      "sha256": "ddbc34e36c1d6be189ba23757f7dad92260473b32fe39d52592f7a345ed992a8"
+    },
+    {
+      "path": "public/boot.mjs",
+      "bytes": 557,
+      "sha256": "0ac30786a60b77c19745ef77da49d4460b4a10e70daaa8e63ab73c1fa653dff4"
+    },
+    {
+      "path": "public/car-logo.mjs",
+      "bytes": 881,
+      "sha256": "1d0c7b59bafd1154e6d83f61bc273a4ed26b43c854c8b3150cb5048d7cfa2e12"
+    },
+    {
+      "path": "public/cargo-door.mjs",
+      "bytes": 1165,
+      "sha256": "8aa6430a2611fa0a0116c75378c81d6ccbeca98d9dbaa34642c953d0781ba1e7"
+    },
+    {
+      "path": "public/characters-v2.webp",
+      "bytes": 213134,
+      "sha256": "19579c1f2aefae9a31575829e255fb90c66abc7d1a83da8000c654305e66cf16"
+    },
+    {
+      "path": "public/characters.mjs",
+      "bytes": 647,
+      "sha256": "a3d45794334ae1f72a85caf31fb64ffee51f6277dacd8219d90123ee461eb9fb"
+    },
+    {
+      "path": "public/cinematic-light.mjs",
+      "bytes": 2729,
+      "sha256": "7dbcc60283132cec8a1d9096ce084cd96061ddb6d4b48439fde8567086367254"
+    },
+    {
+      "path": "public/city-props.mjs",
+      "bytes": 3142,
+      "sha256": "f1a5389b743562b8b24e7fbe61291478d45a6b37c960b1d8e8665a5c77721f92"
+    },
+    {
+      "path": "public/coast.mjs",
+      "bytes": 13062,
+      "sha256": "3b51bbaf07136579f7735741e7c7dd8d51dfbc01e257f7c23036f524f9dcb200"
+    },
+    {
+      "path": "public/courier-car.mjs",
+      "bytes": 12329,
+      "sha256": "839d5a015cc9bc51336ef355889d934a901c238bac15d9a0a59bed846641b46c"
+    },
+    {
+      "path": "public/courier-portraits.webp",
+      "bytes": 23232,
+      "sha256": "469032faf5a9f972ca20e3d8bf321e481f7ef09e64b16db05f2481c96919b641"
+    },
+    {
+      "path": "public/delivery-effects.mjs",
+      "bytes": 3596,
+      "sha256": "313b2ed3cc12a4cb015301b6e2141c86ceae720e86ba9d17889b63e124246d21"
+    },
+    {
+      "path": "public/driver-guide.mjs",
+      "bytes": 9849,
+      "sha256": "cbb74c8938da9317d747d2143db0c37286044651668af7b625948917a75b7f4c"
+    },
+    {
+      "path": "public/face-math.mjs",
+      "bytes": 1089,
+      "sha256": "6aec16dca16607eae5727b6b4701aadf1831e3a1303965bc834df33f90334a1a"
+    },
+    {
+      "path": "public/game-screen.mjs",
+      "bytes": 5164,
+      "sha256": "2c7f02f8d3a1427d0d82d1a568bd7411d9518160d0dfc3ce50da191505b41a7b"
+    },
+    {
+      "path": "public/game-settings.mjs",
+      "bytes": 2979,
+      "sha256": "b45b48ae3bff935e9de2f0821119d60b9c50f9e0e465bfa88626041f0a588c6f"
+    },
+    {
+      "path": "public/game.mjs",
+      "bytes": 101795,
+      "sha256": "a9acaa76cb8ad6c012d10e02ed5b8bcd20f68c885cfbaf0cdcca17a6fd2c00a4"
+    },
+    {
+      "path": "public/habitue-alex.webp",
+      "bytes": 64816,
+      "sha256": "9451c6cdd0799269ce79365946dc745160667ce24153c658a942c88f52b0839f"
+    },
+    {
+      "path": "public/habitue-christian.webp",
+      "bytes": 63162,
+      "sha256": "6a74813046517054bec4bbf79f43c3ff9884db5513abb50b98990f3035b45339"
+    },
+    {
+      "path": "public/habitue-jeremy.webp",
+      "bytes": 58556,
+      "sha256": "a274391ce83ec55521f1227a68ba010d0bafedb9355824ab8ecd6fac8d1e1604"
+    },
+    {
+      "path": "public/habitue-laurie.webp",
+      "bytes": 51398,
+      "sha256": "cabe6c1af6275e26d2c076e91bc902707dd3b5a9a2714ff0f0c344b4a2c27868"
+    },
+    {
+      "path": "public/habitue-lou.webp",
+      "bytes": 48276,
+      "sha256": "b1de12b4ad0b6dc392fce35435635b47f8f0962f915080bb0dbbaf54e6231766"
+    },
+    {
+      "path": "public/habitue-mireille.webp",
+      "bytes": 63288,
+      "sha256": "4ffc6283d1af72d4c11eae8603604371c4e8db1bb2ac988aa2c0d8987665a891"
+    },
+    {
+      "path": "public/human-hub.mjs",
+      "bytes": 11310,
+      "sha256": "d38dc2d83afe16f311f9733809cbcb98fd1d30061e9e78097bb503aaf593eae3"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 53915,
+      "sha256": "3607c9600e2332e446526737fc97fad0e0007b52c0a65f1041f8461a06024603"
+    },
+    {
+      "path": "public/journal.mjs",
+      "bytes": 8906,
+      "sha256": "5a766c1d3181abfc8e93aa41e3feb638bcf19a6620ca96d0e8672458c7f5fad6"
+    },
+    {
+      "path": "public/landes-life.mjs",
+      "bytes": 2679,
+      "sha256": "33a20f3be43883b67644502dcd2b08f7abf24537a669a6bacac4e5e8a44e715e"
+    },
+    {
+      "path": "public/landes-music.mjs",
+      "bytes": 7113,
+      "sha256": "7be052fa6a6ade8dab2a21a47b3316a2133210b64e040f81e6b1421de6a8271d"
+    },
+    {
+      "path": "public/landes-scenery.mjs",
+      "bytes": 4390,
+      "sha256": "62f586841c9a58af5cc987985a1bbb46488ab17c25030b1946c382e130206e3e"
+    },
+    {
+      "path": "public/living-world.mjs",
+      "bytes": 5634,
+      "sha256": "30245f35d8994634b3f1b6bc14c4eca9e9886ca697ddb1a686a139bf335af4ef"
+    },
+    {
+      "path": "public/local-stories.mjs",
+      "bytes": 15801,
+      "sha256": "e00fca69752178362cb3d2621f2e4bc83c3476be0a552bb233edb67b6873bad0"
+    },
+    {
+      "path": "public/map-3d.mjs",
+      "bytes": 33076,
+      "sha256": "74dac458a90b52c36e86d45f696a9240869e1638ce9463b6be98f53351912291"
+    },
+    {
+      "path": "public/map-design.mjs",
+      "bytes": 7515,
+      "sha256": "a02a02dccb11d6833034c073c694cec1331520a238b8652811d74d27d42f8cdf"
+    },
+    {
+      "path": "public/map-live.mjs",
+      "bytes": 49007,
+      "sha256": "e2be611a0c87b0753cd48ec7efb418a77b51890e35347ccf30d89178ff49af78"
+    },
+    {
+      "path": "public/map.mjs",
+      "bytes": 22403,
+      "sha256": "147f33c9c3d5a3ea3f8277f42c7e528e93bf4277a0c1e8554a2ccc8c9bd629a2"
+    },
+    {
+      "path": "public/neighborhoods.mjs",
+      "bytes": 1547,
+      "sha256": "16ef9f10ba4dd9ab60ff20d08d00723e924c5251fa1cc2f245e7927c2b081baa"
+    },
+    {
+      "path": "public/next-objective.mjs",
+      "bytes": 1194,
+      "sha256": "6d24e0d40b8b9f7b48bc2f10f5dafa01b6786505b127d31d22fc4b5fd48f4cda"
+    },
+    {
+      "path": "public/npc-life.mjs",
+      "bytes": 10694,
+      "sha256": "b8c5f1853ba9197006fc684d99aa4496367e0328ac20f06aa9a8b293b78d65fe"
+    },
+    {
+      "path": "public/npc-models.mjs",
+      "bytes": 9070,
+      "sha256": "948af0894d232371b42dfcf44bfbfcef38fc89561ecf54a1770d7301e9be7e23"
+    },
+    {
+      "path": "public/portrait-alex-v2.webp",
+      "bytes": 5576,
+      "sha256": "b0031390c5cc0dd4568bc96a1bf06892c7f71f7a3a5dfbc448764ffd37b2cc87"
+    },
+    {
+      "path": "public/portrait-christian-v2.webp",
+      "bytes": 5846,
+      "sha256": "cf3cbaa8337f39d632c0665808982ba337503f3bd66c74541237984c41a92fb2"
+    },
+    {
+      "path": "public/portrait-jeremy-v2.webp",
+      "bytes": 5972,
+      "sha256": "9e1cbc082a76819a98ae54ef8dc7665bf30588582ccd0498b71dcc568e3485da"
+    },
+    {
+      "path": "public/portrait-laurie-v2.webp",
+      "bytes": 6416,
+      "sha256": "3d1c4f54ab23a3f11edd8893defd41e549560570d2f1b779bc4edbc58ff0b715"
+    },
+    {
+      "path": "public/portrait-lou-v2.webp",
+      "bytes": 6596,
+      "sha256": "f5bf21015a5b89be605cef94a5a1aba4f61b27144af1f3cb2a91feb694a23a1f"
+    },
+    {
+      "path": "public/portrait-mireille-v2.webp",
+      "bytes": 6662,
+      "sha256": "0893763a64f7147b49fb69f540ff191868c9569d534a54a3452b12c914fb7753"
+    },
+    {
+      "path": "public/progress-store.mjs",
+      "bytes": 4221,
+      "sha256": "052c609b2a189abd74f097b71217411ed3ab26792e3a32e6f6276850171ba3cf"
+    },
+    {
+      "path": "public/progression.mjs",
+      "bytes": 4689,
+      "sha256": "4327e9c116a6b7c190bbe18ee6be3e38b729d12d07b7cea94c5835acd9a5c221"
+    },
+    {
+      "path": "public/regulars.mjs",
+      "bytes": 4586,
+      "sha256": "dcb43258a34029b349f98cea15f7e9aaab215dc719d414abb61287ab5227f4c4"
+    },
+    {
+      "path": "public/render-budget.mjs",
+      "bytes": 2102,
+      "sha256": "44cbc915fe84670bf5c86d4357e6ccd9d46c47adb12d42250b83f5d14d3675e8"
+    },
+    {
+      "path": "public/reward-rules.mjs",
+      "bytes": 693,
+      "sha256": "07a9b34df1180d695a4b3a7426bb2f64f7a25d7f4a95e5072aeecb2f15272059"
+    },
+    {
+      "path": "public/rewards.mjs",
+      "bytes": 16225,
+      "sha256": "cff2cf812b73f0fbec278a92919667b0852febdfa76b32ec3ce0e8232b76016c"
+    },
+    {
+      "path": "public/round.mjs",
+      "bytes": 16941,
+      "sha256": "21effb90b4659988083a5a04cb82bd80c9a050818541bf1f7830feae0e3102f1"
+    },
+    {
+      "path": "public/scenery-motion.mjs",
+      "bytes": 766,
+      "sha256": "362ba3c8d8293b8b3252732272ad9ec1972f0385e2653c9618e119405e7fec71"
+    },
+    {
+      "path": "public/scenic-journey.mjs",
+      "bytes": 6058,
+      "sha256": "b3556d4ee5291bee4546bc07989f3b2eab4d3311dd084113457bf634cfd176f1"
+    },
+    {
+      "path": "public/speed-food-vehicle-logo.webp",
+      "bytes": 62726,
+      "sha256": "588411714f239f63fd4f2264074141c165c94b14896bdf3ecaa77b96d8ad458c"
+    },
+    {
+      "path": "public/stats.mjs",
+      "bytes": 6183,
+      "sha256": "9f4c52d3908d73e376f16c1d744c103ba1b2b929f50abd624aa2fd78cea3fe64"
+    },
+    {
+      "path": "public/story-arenes.webp",
+      "bytes": 90652,
+      "sha256": "a29b5c6fd81d373a5688e0824043fdbe39875d17cf3d8af05dc2bd6b0644bb64"
+    },
+    {
+      "path": "public/story-eglise.webp",
+      "bytes": 80520,
+      "sha256": "2e4c47a25fe3f8cc4c2fa481c13c21f3ab35ef8f13579d60fb1e61305bafc56d"
+    },
+    {
+      "path": "public/story-germinal.webp",
+      "bytes": 100304,
+      "sha256": "1c8c3d8dcfeb64631ca5af80b7f01eb138ab2d50d9e729b12bd5339c42b59de8"
+    },
+    {
+      "path": "public/story-hydravion.webp",
+      "bytes": 88690,
+      "sha256": "8fa2a38de7c70588263e6ccac0da91264948889c77addd636e3d9fca37a9c9b2"
+    },
+    {
+      "path": "public/story-orme.webp",
+      "bytes": 95916,
+      "sha256": "f9bacadc9e9d518c58f8fc62fe1db0be6429979b71c1e2d4c5440ff4615ca4e5"
+    },
+    {
+      "path": "public/story-petrole.webp",
+      "bytes": 87856,
+      "sha256": "af03c114c71e7fbf34bbb1674579042cd58f448d9ad1e9fe095dc85e65a450c5"
+    },
+    {
+      "path": "public/story-plage.webp",
+      "bytes": 89520,
+      "sha256": "7e9351ce289fcf3975f93b9098eba6b1ad56ff66abfd67c2506c669b55a9a3e8"
+    },
+    {
+      "path": "public/story-share.mjs",
+      "bytes": 8729,
+      "sha256": "3b9120b7475f86cb56839bd99b6976a94d046353f964a4b79d2f0d06fc3265af"
+    },
+    {
+      "path": "public/story-traditions.webp",
+      "bytes": 83444,
+      "sha256": "cecf33be09b883d90d21c4df1086bf0f884cfbffdcb05caac38a3e072cfb9dc0"
+    },
+    {
+      "path": "public/street-layout.mjs",
+      "bytes": 9220,
+      "sha256": "a3eb0948eb1a5edb359287ce088ef10d466d62a7d8056f4c50a415e58e13d54f"
+    },
+    {
+      "path": "public/street-materials.mjs",
+      "bytes": 6295,
+      "sha256": "ac29b146992b6312e14c30e197affa4adeef46c9240d346be85d5925c51d53e2"
+    },
+    {
+      "path": "public/styles.css",
+      "bytes": 98020,
+      "sha256": "73b8be793ede1c2efd4d520de8664373959599b78905b03e13541a2f238ce8ef"
+    },
+    {
+      "path": "public/tour-ambience.mjs",
+      "bytes": 8192,
+      "sha256": "83c49a8d5d976a183c66834157cd8e7ce7da0b34ffc8736e862c5ca2f9ba2b64"
+    },
+    {
+      "path": "public/tour-play.mjs",
+      "bytes": 12287,
+      "sha256": "4f3480674c5e570e08c110e935250569e1f420e6bd5f34c8fa8872a37ce3740c"
+    },
+    {
+      "path": "scripts/build.mjs",
+      "bytes": 1915,
+      "sha256": "4cb17c1008be6e95b48521b620f2f3da4686cd44908fced333f041246aaeed6f"
+    },
+    {
+      "path": "scripts/preview.mjs",
+      "bytes": 2272,
+      "sha256": "6d78b812c3fb990c6080ae46d289dc882b8700876760427953e7243dfc4e6ff6"
+    },
+    {
+      "path": "scripts/site-assets.mjs",
+      "bytes": 423,
+      "sha256": "defb3d15b397ba1ad8bd4b532dd3e73e49ee8458d058c6ecdea79c186d1834d6"
+    },
+    {
+      "path": "scripts/verify-bundle.mjs",
+      "bytes": 1495,
+      "sha256": "64d786d5a0d4bc2362bf152ceac5b4db6eeddace156e0025ba1d13dbffef6c03"
+    },
+    {
+      "path": "tests/npc-regressions.mjs",
+      "bytes": 5121,
+      "sha256": "5026ef0c69df41e5fcc9b9884a2bfba8a6a6856b264839c19ddef6eed7e9db4d"
+    },
+    {
+      "path": "tests/play-regressions.mjs",
+      "bytes": 3618,
+      "sha256": "42877261db8e6060cefc1ab30d358d7d35ec93ce2c46097d7abdc8674128437b"
+    },
+    {
+      "path": "tests/refresh-regressions.mjs",
+      "bytes": 3112,
+      "sha256": "0f61348b3c2ff5734eec578eeac0a27d71fb294e00e2f43dedd1e27423ebf861"
+    },
+    {
+      "path": "tests/regressions.mjs",
+      "bytes": 13383,
+      "sha256": "26460844ddc74505820db84e50c29648d2d7b4e13f0e748eb6a3f721fa182e36"
+    },
+    {
+      "path": "worker/app.mjs",
+      "bytes": 2298,
+      "sha256": "982c4090b7592de2f8ae2203e1686c68fe36ccc66ba4a8b449d3fabbdca8856c"
+    },
+    {
+      "path": "worker/community.mjs",
+      "bytes": 5650,
+      "sha256": "3e64f7adc82735d14eca255d89e3596429ea8cb747927732fcd09700598c9d73"
+    },
+    {
+      "path": "worker/rewards.mjs",
+      "bytes": 16144,
+      "sha256": "5f45e5d99035acd4380fc6f08ec379e7ab8abad7b285f210c4525bfa513e6e32"
+    },
+    {
+      "path": "worker/stats.mjs",
+      "bytes": 6600,
+      "sha256": "78d419832b39106b8268afbd2e1d49095045a1211cf91bc97bff56d6b4ffd1ef"
+    }
+  ]
+}

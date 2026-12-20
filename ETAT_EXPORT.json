@@ -1,0 +1,16 @@
+{
+  "project": "Tournée Express",
+  "version_publiee_verifiee": 59,
+  "commit": "5f643f3febbb34f0d3739394144005a11d62193e",
+  "site": "https://tournee-express-andy.blushclef16.chatgpt.site",
+  "date_export": "2026-12-20",
+  "fichiers_source": 119,
+  "donnees_production_incluses": false,
+  "publication_modifiee": false,
+  "verification_export": {
+    "node": "24.24.0",
+    "npm_test": "reussi",
+    "npm_run_build": "reussi",
+    "integrite_sources": "119 fichiers identiques au commit publié"
+  }
+}

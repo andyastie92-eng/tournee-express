@@ -1,0 +1,45 @@
+import { createRenderBudget } from './render-budget.mjs';
+export function pixelRatioFor(quality, ratio, width, height) {
+  const cap = quality === 'fluid' ? 1 : quality === 'detail' ? 1.75 : 1.5;
+  const budget = quality === 'fluid' ? 700000 : quality === 'detail' ? 2100000 : 1400000;
+  return Math.max(.65, Math.min(ratio || 1, cap, Math.sqrt(budget / Math.max(1, width * height))));
+}
+
+export function reportSave(state, time) {
+  const $ = id => document.getElementById(id);
+  $('save-warning').hidden = state !== 'error';
+  $('save-status').textContent = state === 'error'
+    ? 'Le navigateur refuse la sauvegarde locale. Garde cette page ouverte et vérifie l’espace disponible ou les réglages du navigateur.'
+    : state === 'recovered' ? 'Progression récupérée depuis la copie de secours sur cet appareil.'
+      : `Progression enregistrée sur cet appareil${time ? ' à ' + new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(time) : ''}.`;
+}
+
+export function initGameSettings(onQuality) {
+  const $ = id => document.getElementById(id);
+  let quality = 'auto', refreshPending=false,lastReport=0;
+  const budget=createRenderBudget(()=>{if(refreshPending)return;refreshPending=true;requestAnimationFrame(()=>{refreshPending=false;onQuality();});});
+  try { const value = localStorage.getItem('tournee-express-quality'); if (['auto', 'fluid', 'detail'].includes(value)) quality = value; } catch {}
+  const control = $('graphics-quality');
+  control.value = quality;
+  function connection() {
+    $('connection-note').hidden = navigator.onLine;
+    $('connection-status').textContent = navigator.onLine ? 'Connexion disponible.' : 'Hors connexion : les crédits en attente seront réessayés au retour du réseau.';
+  }
+  $('settings-open').addEventListener('click', () => { connection(); $('settings-dialog').showModal(); });
+  control.addEventListener('change', () => {
+    quality = control.value;budget.reset();
+    try { localStorage.setItem('tournee-express-quality', quality); } catch {}
+    onQuality();
+  });
+  window.addEventListener('online', connection);
+  window.addEventListener('offline', connection);
+  connection();
+  document.addEventListener('visibilitychange',()=>budget.reset());
+  return {
+    frame(now,cost){budget.sample(now,cost,quality==='auto');if(now-lastReport<1000)return;lastReport=now;const v=budget.summary();$('performance-summary').textContent=`Dessin CPU : médiane ${v.median.toFixed(1)} ms · p95 ${v.p95.toFixed(1)} ms${v.fps?' · rythme '+Math.round(v.fps)+' img/s':''}. Résolution automatique : ${Math.round(v.scale*100)} %.`;},
+    reset:()=>budget.reset(),
+    ratio: (width, height) => pixelRatioFor(quality, window.devicePixelRatio, width, height)*(quality==='auto'?budget.scale:1),
+    interval: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 1000 / 30 : 0,
+    detail: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 0 : quality === 'detail' ? 2 : 1,
+  };
+}

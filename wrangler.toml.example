@@ -1,0 +1,14 @@
+# Modèle pour un hébergement Cloudflare Workers + D1 (à copier en wrangler.toml après décision).
+# Rien n'est déployé tant que ce fichier n'est pas complété et que `wrangler deploy` n'est pas lancé par Andy.
+name = "tournee-express"
+main = "dist/server/gateway-entry.js"   # point d'entrée qui enveloppe le jeu dans worker/gateway.mjs (à générer avec le mode de connexion choisi)
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"                     # nom attendu par le jeu
+database_name = "tournee-express"
+database_id = "À_REMPLIR_APRÈS_wrangler_d1_create"
+migrations_dir = "drizzle"
+
+[vars]
+SPEED_FOOD_ADMIN_EMAIL = "À_REMPLIR"

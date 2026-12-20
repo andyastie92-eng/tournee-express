@@ -1,0 +1,20 @@
+  <meta name="claude:search" content="Version de test du jeu de livraison Tournée Express, en 3D, dans un décor landais de bourgs, de lacs et de pins. On choisit des clients, on récupère les commandes au restaurant et la voiture livre automatiquement avant la fin du chrono. Les crédits affichés sont fictifs et gardés dans ce navigateur.">
+  <script defer src="sql-asm.js"></script>
+  <script>
+    // Version de test : les appels /api/ sont servis par le serveur du jeu exécuté dans la page (crédits fictifs).
+    (() => {
+      const realFetch = window.fetch.bind(window);
+      let server;
+      window.fetch = (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+        if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
+          server ??= new Promise(resolve => {
+            const go = () => resolve(import('./test-server.mjs').then(module => module.startTestServer()));
+            if (globalThis.initSqlJs) go(); else addEventListener('DOMContentLoaded', go, { once: true });
+          });
+          return server.then(handle => handle(input, init));
+        }
+        return realFetch(input, init);
+      };
+    })();
+  </script>

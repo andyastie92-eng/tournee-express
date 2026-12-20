@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { createLittleChallenge, createPlayCollection, deliveryMoment, littleChallenges } from '../public/tour-play.mjs';
+import { destinations } from '../public/map.mjs';
+import { souvenirRegion } from '../public/scenic-journey.mjs';
+import { regulars } from '../public/regulars.mjs';
+
+const coast = destinations.find(p => souvenirRegion(p) === 'plage');
+const inland = destinations.find(p => souvenirRegion(p) === 'parentis');
+const first = { destination: coast, slot: 1 }, second = { destination: inland, slot: 1, regular: regulars[0] };
+const copy = structuredClone([first, second]);
+const punctual = createLittleChallenge('tablee');
+punctual.record(first, true, 'one'); punctual.record(first, true, 'one');
+assert.equal(punctual.value, 1, 'repeated notification of one delivery never earns two steps');
+punctual.record(second, false, 'two'); assert.equal(punctual.complete, false, 'late delivery cannot complete the punctual challenge');
+punctual.record(second, true, 'three'); assert.equal(punctual.complete, true);
+const explorer = createLittleChallenge('balade');
+explorer.record(first, false, 'one'); explorer.record(first, true, 'two');
+assert.equal(explorer.complete, false, 'two addresses in one sector do not count as two sectors');
+explorer.record(second, false, 'three'); assert.equal(explorer.complete, true, 'exploration is independent of timeliness and gains');
+const greeting = createLittleChallenge('bonjour'); greeting.record(first, true, 'one'); assert.equal(greeting.complete, false);
+greeting.record(second, false, 'two'); assert.equal(greeting.complete, true);
+const none = createLittleChallenge('none'); none.record(second, true, 'one'); assert.equal(none.complete, false);
+assert.equal(createLittleChallenge('tablee').value, 0, 'each tour starts its decorative challenge from zero');
+assert.deepEqual([first, second], copy, 'challenge tracking never mutates the delivery or customer');
+for (const destination of destinations) {
+  const order = { destination, slot: 1 }, original = structuredClone(order);
+  const a = deliveryMoment(order, 1), b = deliveryMoment(order, 2);
+  assert.notEqual(a.line, b.line, 'successive deliveries vary the local scene');
+  assert.equal(a.answers.length, 2); assert.ok(a.title && a.after);
+  assert.deepEqual(order, original);
+}
+const data = new Map(), storage = { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) };
+const collection = createPlayCollection(storage); collection.account('one');
+assert.equal(collection.earn('tablee').fresh, true); assert.equal(collection.earn('tablee').fresh, false);
+for (const c of littleChallenges) collection.earn(c.id);
+assert.equal(collection.stamps.length, 3);
+collection.account('two'); assert.deepEqual(collection.stamps, []);
+collection.account('one'); assert.equal(collection.stamps.length, 3);
+const resumed = createPlayCollection(storage); resumed.account('one'); assert.deepEqual(resumed.stamps, collection.stamps);
+const blocked = createPlayCollection({ getItem() { throw Error('private'); }, setItem() { throw Error('quota'); } });
+blocked.account('one'); assert.deepEqual(blocked.earn('balade'), { fresh: true, saved: false });
+assert.deepEqual(blocked.earn('balade'), { fresh: false, saved: false });
+const malformed = createPlayCollection({ getItem: () => '["balade","balade","inconnu",null,{}]', setItem() {} });
+malformed.account('one'); assert.deepEqual(malformed.stamps, ['balade']);
+console.log('OK · petits défis sans doublon, secteurs distincts, reprise et isolation des tampons, stockage bloqué, scènes variées sans modifier les commandes');

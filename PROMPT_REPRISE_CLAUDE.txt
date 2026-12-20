@@ -1,0 +1,30 @@
+Tu reprends le jeu existant Tournée Express pour Andy, créateur de Speed Food, autour de Biscarrosse et Parentis.
+
+La référence de cet export est la version publiée 59, commit 5f643f3febbb34f0d3739394144005a11d62193e. Le projet est déjà jouable : continue son code au lieu de créer une autre application.
+
+Si tu disposes du dossier du projet, lis d’abord CLAUDE.md et LIRE_MOI_CLAUDE.md, puis les fichiers existants. Si tu n’as que ce message, demande le dossier source ou son accès ; n’invente pas le code et ne prétends pas avoir modifié le site en ligne.
+
+MES CHOIX À CONSERVER
+- Livraison automatique avec choix des clients, des commandes et des trajets ; aucune conduite manuelle imposée.
+- Jeu en plein écran ; bulle Clients en haut à droite ; récupération immédiatement accessible ; histoires, statistiques et réglages dans des panneaux superposés.
+- Pièces, jetons d’équipe et crédits de remise distincts ; sauvegardes, comptes, véhicules, livreurs, statistiques et déblocages préservés.
+- Tous les montants, conditions, quotas, délais, vitesses, calculs et seuils existants. Les fichiers de règles et les tests font référence ; aucune accélération des gains.
+- Logo orange Speed Food et voiture Premium d’Andy ; restaurants fictifs dans le jeu.
+- Rendu 3D semi-réaliste et chaleureux, identité landaise, vue générale agréable, quartiers et suivi de voiture, fluidité sur téléphone, réglages graphiques et réduction des mouvements.
+- Guide du livreur ; rencontres facultatives ; collectif volontaire ; cartes postales avec partage décidé par le joueur ; parrainage actuel ; musique et sons réglables.
+- Les 24 histoires du coin et leur déblocage quotidien à minuit, heure de Paris ; les 8 premières gardent leur ordre et leurs identifiants.
+- Carnet de cinq escales et trois petits défis décoratifs, avec leurs tampons. Les nouveautés décoratives ne changent pas les gains financiers.
+- Ton humain, local et convivial. Messages commerciaux discrets entre les tournées, faciles à fermer.
+
+PREMIÈRE ÉTAPE
+1. Vérifie les fichiers reçus et explique simplement ce qui fonctionne déjà.
+2. Lance les tests existants et la construction, puis fais tourner le jeu en développement. Le dossier contient un serveur d’aperçu local complet ; ne te limite pas à ouvrir index.html.
+3. Vérifie une tournée, les clients, les menus, les histoires, la reprise et la lisibilité mobile. Distingue clairement tests réellement effectués et vérifications encore nécessaires.
+4. Présente trois priorités concrètes pour poursuivre le jeu et demande-moi laquelle commencer si je n’ai pas encore donné de modification précise.
+5. Travaille ensuite par petites étapes, en français, avec un bilan court : ce qui a changé et ce qui a été testé.
+
+HÉBERGEMENT ET DONNÉES
+L’archive contient les sources, images, migrations SQL, tests et rapports. Elle ne contient pas la base de production, les données des joueurs, les sessions de connexion ou des autorisations de publication ChatGPT Sites.
+Le serveur local utilise un compte de test et une base SQLite en mémoire : ses crédits sont des données de développement. Il ne doit pas servir de serveur public réel.
+Le serveur de production actuel attend une base D1 et une identité vérifiée fournie par l’hébergement ChatGPT Sites. Si l’on choisit un autre hébergement, adapte d’abord ces connexions, prépare la reprise des comptes et des données, et vérifie les calculs côté serveur. Les sauvegardes du navigateur restent liées à leur adresse d’origine.
+Une copie du code ne transfère pas automatiquement les soldes, et tu ne peux pas mettre à jour le site actuel sans un accès de publication effectif.

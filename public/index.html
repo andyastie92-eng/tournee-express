@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c151c">
+  <meta name="description" content="Livre à Biscarrosse et Parentis, découvre les histoires du coin et gagne des remises Speed Food.">
+  <title>Tournée Express</title>
+  <link rel="stylesheet" href="styles.css?v=59">
+  <script type="module" src="boot.mjs"></script>
+  <script type="module" src="game.mjs?v=59"></script>
+  <script type="module" src="stats.mjs?v=44"></script>
+</head>
+<body class="game-screen is-loading">
+  <div id="game-loading" role="status"><span class="brand-symbol" aria-hidden="true">SF</span><strong>Les quartiers se réveillent</strong><p id="game-loading-message">Préparation de ta tournée dans les Landes…</p><a href="/">Recharger le jeu</a><noscript>Active JavaScript dans ton navigateur pour jouer.</noscript></div>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="wordmark" aria-label="Tournée Express"><span class="brand-symbol" aria-hidden="true">SF</span><span class="brand-name">Tournée<span>Express</span></span></div>
+      <nav class="header-actions" aria-label="Options">
+        <button id="tour-open" class="secondary small screen-tab" type="button" data-screen="tour" aria-expanded="false" aria-controls="screen-panel">Tournée</button>
+        <button id="journal-open" class="secondary small screen-tab" type="button" data-screen="stories" aria-expanded="false" aria-controls="screen-panel">Histoires</button>
+        <button id="team" class="secondary small team-button" type="button">Équipe <span id="credit-count" class="credit" aria-label="Jetons d’équipe">0</span></button>
+        <details id="header-menu" class="header-menu">
+          <summary class="secondary small" aria-label="Plus d’options">•••</summary>
+          <div class="header-menu-panel">
+            <button id="stats-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="stats-dialog">Statistiques</button>
+            <button id="progress-open" class="secondary small" type="button" data-screen="rewards" aria-expanded="false" aria-controls="screen-panel">Mes gains et remises</button>
+            <button class="secondary small" type="button" data-screen="regulars" aria-expanded="false" aria-controls="screen-panel">Les habitués</button>
+            <button id="community-open" class="secondary small" type="button" data-screen="community" aria-controls="screen-panel" aria-expanded="false">Quartier et rencontres <span id="encounter-count"></span></button><button id="feedback-open" class="secondary small" type="button">Donner mon avis</button><button id="music-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="music-dialog">Musique et sons</button>
+            <button id="settings-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Réglages et sauvegarde</button>
+            <button id="help" class="secondary small" type="button">Règles</button>
+            <a class="secondary small header-order" href="https://www.speed-food.fr/">Commander sur Speed Food</a>
+            <button id="redeem-open" class="secondary small" type="button" hidden>Valider un code</button>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div class="intro-main">
+        <h1>À toi de <em>livrer.</em></h1>
+        <div class="hero-driver"><span id="hero-driver-portrait" class="courier-portrait" data-courier="alex" aria-hidden="true"></span><span id="hero-driver-name">Alex</span></div>
+        <button class="hub-shortcut secondary" type="button" data-screen="community" aria-controls="screen-panel">La vie du quartier</button><button class="hub-shortcut secondary" type="button" data-screen="souvenirs" aria-controls="screen-panel">Mon carnet d’escales</button><p id="intro-copy">Choisis un client sur la carte pour commencer.</p>
+        <div class="next-goal"><span>PROCHAIN OBJECTIF</span><strong id="next-goal-title"></strong><p id="next-goal-copy"></p><progress id="next-goal-bar" aria-label="Progression vers le prochain objectif" max="5" value="0"></progress></div>
+        <p id="rush-target" class="rush-target" hidden></p>
+        <button id="guide-launch" class="text-button guide-launch" type="button" aria-haspopup="dialog" aria-controls="driver-guide-dialog">Guide du livreur</button>
+      </div>
+
+    </div>
+    <div id="round-start-notice" class="round-start-notice" hidden>
+      <p id="round-start-message" role="status"></p>
+      <a id="round-sign-in" class="text-button" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Connecte-toi avec ChatGPT</a>
+      <button id="practice" class="text-button" type="button">Jouer sans crédits de remise</button>
+    </div>
+    <section class="game map-dialog immersive-game" aria-label="Tournée de livraison">
+      <div id="board" class="board">
+        <div class="board-header">
+          <div class="board-title"><span class="location-dot" aria-hidden="true"></span><div><h2>Biscarrosse &amp; Parentis</h2><span id="map-description">Tournée libre</span></div></div>
+          <div class="scoreboard">
+            <div class="stat">
+              <span>Pièces cumulées</span>
+              <strong class="coin-score"><i class="coin" aria-hidden="true"></i><span id="coin-total">—</span></strong>
+              <span id="score" hidden></span>
+            </div>
+            <div class="stat"><span>Livrées</span><strong id="delivered">0</strong></div>
+            <div class="stat clock"><span>Temps</span><strong id="timer">1:30</strong></div>
+          </div>
+        </div>
+      <div class="hero-actions">
+        <div class="modes" role="group" aria-label="Mode de jeu">
+          <button id="free-mode" aria-label="Tournée libre" class="mode" aria-pressed="true" type="button"><span class="mode-long">Tournée libre</span><span class="mode-short">Libre</span></button>
+          <button id="daily-mode" aria-label="Défi Speed Food" class="mode" aria-pressed="false" type="button"><span class="mode-long">Défi Speed Food</span><span class="mode-short">Défi</span></button>
+          <button id="rush-mode" aria-label="Rush de la plage" class="mode" aria-pressed="false" type="button"><span class="mode-long">Rush de la plage</span><span class="mode-short">Plage</span></button>
+        </div>
+        <button id="start" class="primary start-button" type="button">Jouer</button>
+        <button id="express-quick" class="secondary express-quick" type="button" hidden>Défi express · 30 s</button>
+      </div>
+        <progress id="round-timer-bar" class="round-timer-bar" max="90" value="90" aria-label="Temps restant dans la tournée"></progress>
+        <div class="map-toolbar">
+          <div class="map-view-group">
+            <div class="map-view" role="group" aria-label="Vue de la carte">
+              <button id="map-plan" type="button" aria-pressed="true">Plan</button>
+              <button id="map-3d" type="button" aria-pressed="false">Vue 3D</button>
+            </div>
+            <button id="tour-sound" class="map-turn" type="button" aria-pressed="false" aria-label="Activer la musique de fond"><span aria-hidden="true">♪</span><span class="sound-label" aria-hidden="true">Musique</span></button>
+            <button id="map-light" class="map-turn" type="button" aria-pressed="false" aria-label="Activer la lumière dorée" hidden><span aria-hidden="true">☀</span><span class="light-label" aria-hidden="true">Lumière</span></button>
+          </div>
+          <div class="map-tools">
+            <button id="map-fullscreen" class="map-turn" type="button" aria-haspopup="dialog" aria-controls="map-dialog">Plein écran</button>
+            <button id="map-turn" class="map-turn" type="button" aria-label="Faire pivoter la carte 3D" hidden><span aria-hidden="true">↻</span> Pivoter</button>
+            <button id="map-local" class="map-turn" type="button" aria-pressed="false" aria-controls="local-pins">Lieux</button>
+          </div>
+        </div>
+        <ol id="journey-strip" class="journey-strip" aria-label="Étapes de la livraison">
+          <li data-phase="1" aria-current="step"><span>1</span> Client</li><li data-phase="2"><span>2</span> Retrait</li><li data-phase="3"><span>3</span> Trajet</li><li data-phase="4"><span>4</span> Livré</li>
+        </ol>
+        <div id="delivery-guide" class="delivery-guide" hidden>
+          <img src="/portrait-christian-v2.webp" alt="" width="44" height="44">
+          <div>
+            <p id="guide-title"></p>
+            <p id="guide-instruction" role="status"></p>
+            <button id="guide-skip" class="text-button" type="button">Quitter le guide</button>
+          </div>
+        </div>
+        <div class="map-stage" id="map-stage">
+          <aside id="welcome-card" class="welcome-card" aria-label="Ton objectif de départ">
+            <div class="welcome-heading"><span id="welcome-driver" class="courier-portrait" data-courier="alex" aria-hidden="true"></span><span>En route avec <strong id="welcome-driver-name">Alex</strong></span><button id="welcome-hide" class="text-button" type="button" aria-expanded="true">Réduire</button></div>
+            <div class="welcome-body"><p id="calendar-note" class="calendar-note" hidden></p><div id="welcome-goal-slot"></div><div class="welcome-links"><button id="souvenir-open" type="button" class="secondary">Mon carnet <span id="souvenir-count">0 / 5</span></button><button id="welcome-play" type="button" class="text-button">Mon petit défi</button><button id="welcome-places" type="button" class="text-button">Les quartiers</button></div></div>
+          </aside>
+          <button id="fun-live" class="fun-live" type="button" hidden aria-label="Voir mon petit défi"></button>
+          <aside id="delivery-moment" class="delivery-moment" hidden aria-labelledby="moment-name">
+            <button id="moment-close" class="icon-close" type="button" aria-label="Fermer le petit moment">×</button>
+            <div class="moment-heading"><span id="moment-face" aria-hidden="true"></span><strong id="moment-name"></strong><button id="moment-expand" class="secondary moment-discover" type="button" aria-expanded="false" aria-controls="moment-line moment-options">Petit mot</button></div>
+            <p id="moment-line" role="status"></p><div id="moment-options" class="moment-options"></div><p id="moment-note"></p>
+          </aside>
+          <div class="system-notices"><p id="connection-note" class="system-note" role="status" hidden>Connexion interrompue. Les crédits seront réessayés au retour du réseau.</p><p id="save-warning" class="system-note" role="status" hidden>Sauvegarde locale indisponible. Garde cette page ouverte.</p></div>
+          <div class="map-content">
+            <canvas id="map-live" width="920" height="575" aria-hidden="true" hidden></canvas>
+            <canvas id="map-perspective" width="920" height="575" aria-hidden="true" hidden></canvas>
+            <canvas id="map" width="920" height="575" aria-label="Carte illustrée de la tournée. Les commandes sont aussi accessibles dans la liste." role="img"></canvas>
+            <div id="map-districts" class="map-districts" aria-hidden="true"></div>
+            <div id="restaurant-pins" class="map-pins" role="group" aria-label="Restaurants"></div>
+            <div id="map-pins" class="map-pins" role="group" aria-label="Clients à livrer"></div>
+            <div id="local-pins" class="map-pins" role="group" aria-label="Lieux de Biscarrosse et Parentis" hidden></div>
+            <canvas id="map-courier" class="map-courier" width="920" height="575" aria-hidden="true" hidden></canvas>
+            <div id="courier-marker" class="courier-marker" aria-hidden="true"><span class="car-body"><span class="car-roof">ϟ</span><span class="car-trunk"></span></span></div>
+            <div id="arrival-scene" class="arrival-scene" aria-hidden="true" hidden>
+              <span class="arrival-person"><span id="arrival-face" class="arrival-face"></span><i class="arrival-arm"></i></span>
+              <span class="arrival-bag"><b>SF</b></span><span class="arrival-check">✓</span>
+            </div>
+            <div id="opening-glow" class="opening-glow" aria-hidden="true" hidden></div>
+            <div id="coin-burst" class="coin-burst" aria-hidden="true" hidden></div>
+            <div id="feedback" class="feedback" aria-hidden="true" hidden><span id="feedback-icon"></span><i class="coin" aria-hidden="true"></i><span id="feedback-value"></span></div>
+          </div>
+          <canvas id="ambient-life" width="920" height="575" aria-hidden="true"></canvas><div id="map-compass" class="map-compass" aria-label="Nord"><b aria-hidden="true">↑</b><span aria-hidden="true">N</span></div>
+          <div class="city-caption" aria-hidden="true"><span>LA CÔTE LANDAISE</span><strong id="city-location">Biscarrosse Bourg</strong><small id="delivery-scene" hidden></small></div>
+          <div id="trunk-notice" class="trunk-notice" role="status" hidden>Coffre ouvert</div>
+          <div id="map-zoom" class="map-zoom" role="group" aria-label="Zoom de la carte">
+            <button id="map-zoom-out" type="button" aria-label="Dézoomer" disabled>−</button>
+            <span id="map-scale">Quartiers</span>
+            <button id="map-zoom-in" type="button" aria-label="Zoomer">+</button>
+          </div>
+          <button id="orders-toggle" class="orders-bubble" type="button" aria-expanded="false" aria-controls="orders-drawer"><span aria-hidden="true">☷</span><span>Clients</span><span id="order-count" class="count">3</span></button>
+          <section id="orders-drawer" class="game-orders" role="dialog" aria-label="Commandes disponibles" hidden>
+            <button id="orders-close" class="icon-close" type="button" aria-label="Fermer les commandes">×</button>
+            <p id="orders-prompt" class="screen-note">Lance une tournée pour choisir un client.</p>
+          </section>
+          <div id="record-banner" class="record-banner" role="status" hidden><span>★ Nouveau record en cours</span><strong id="record-banner-value"></strong></div>
+          <div id="opening-banner" class="opening-banner" role="status" hidden>
+            <div class="opening-shop" aria-hidden="true"><span class="opening-awning"></span><span class="opening-windows"></span><i></i></div>
+            <div><span class="opening-eyebrow">Nouveau restaurant</span><strong id="opening-name"></strong><span>La devanture s’allume. C’est ouvert !</span></div>
+          </div>
+          <div id="map-reaction" class="map-reaction" aria-hidden="true" hidden>
+            <img id="map-reaction-portrait" width="38" height="38" alt="">
+            <div><strong id="map-reaction-name"></strong><p id="map-reaction-line"></p></div>
+          </div>
+          <section id="counter-offer" class="counter-offer" aria-labelledby="counter-title" hidden>
+            <div class="counter-heading"><h3 id="counter-title">Une commande en plus ?</h3><span id="counter-clock" aria-hidden="true"></span></div>
+            <p id="counter-customer"></p>
+            <p id="counter-arrivals"></p>
+            <div class="counter-actions">
+              <button id="counter-accept" class="primary" type="button">Prendre les deux</button>
+              <button id="counter-skip" class="secondary" type="button">Continuer</button>
+            </div>
+          </section>
+        </div>
+        <div class="map-actions">
+          <button id="map-follow" class="map-turn" type="button" aria-pressed="false" aria-controls="map-stage">Suivre la voiture</button>
+          <button id="map-trunk" class="map-turn" type="button" aria-label="Ouvrir le coffre" hidden>Ouvrir le coffre</button>
+          <button id="map-next" class="primary map-next" type="button" aria-controls="orders-drawer" hidden>Client suivant</button>
+          <button id="map-pickup" class="primary map-pickup" type="button" hidden>Récupérer</button>
+          <button id="full-action" class="primary full-action" type="button" disabled>Chargement du jeu…</button>
+        </div>
+        <section id="route-choice" class="route-options" aria-labelledby="route-alert" hidden>
+          <h3 id="route-alert"></h3>
+          <div class="route-buttons">
+            <button id="route-direct" class="secondary route-choice" type="button">Route directe <span></span></button>
+            <button id="route-detour" class="secondary route-choice" type="button">Détour <span></span></button>
+          </div>
+        </section>
+        <div class="board-footer">
+          <span id="route-status" role="status">Sélectionne une commande pour tracer ta route.</span>
+          <span id="client-deadline" class="client-deadline" hidden></span>
+          <span id="local-status" hidden>Choisis un repère sur la carte ou dans la liste.</span>
+          <span id="combo" class="combo" hidden></span>
+        </div>
+        <p id="map-arrivals" class="map-arrivals" hidden></p>
+        <div id="route-progress" class="route-progress" hidden>
+          <div><strong id="route-phase"></strong><span id="route-eta"></span></div>
+          <progress id="route-bar" max="1" value="0" aria-label="Progression du trajet"></progress>
+        </div>
+        <p id="regular-request" class="regular-request" role="status" hidden></p>
+        <div id="local-directory" class="local-directory" role="group" aria-label="Liste des lieux de la carte" hidden></div>
+        <details id="restaurant-directory-panel" class="restaurant-directory" open>
+          <summary class="directory-heading"><span class="directory-title">Restaurants</span><span id="unlock-progress"></span></summary>
+          <div id="restaurant-directory" class="restaurant-list"></div>
+          <div id="next-unlock" class="next-unlock" hidden>
+            <p id="next-unlock-text"></p>
+            <progress id="next-unlock-bar" aria-label="Progression vers le prochain déblocage"></progress>
+          </div>
+        </details>
+      </div>
+      <aside class="sidebar">
+        <div id="order-panel" class="order-panel">
+          <div class="panel-heading"><h2>Commandes</h2><p id="daily-quota" class="daily-quota"></p></div>
+          <progress id="quota-bar" class="quota-bar" aria-label="Commandes livrées aujourd’hui" max="12" value="0"></progress>
+          <div id="delivery-rewards" class="delivery-rewards">
+            <div><span>Solde de crédits de remise</span><strong id="game-reward-credit">…</strong></div>
+            <p id="game-reward-status" role="status"></p>
+            <button id="game-reward-retry" class="text-button" type="button" hidden>Resynchroniser mes crédits</button>
+          </div>
+          <div id="regular-reaction" class="regular-reaction" role="status" hidden>
+            <img id="reaction-portrait" alt="" width="40" height="40">
+            <div><strong id="reaction-name"></strong><p id="reaction-line"></p></div>
+          </div>
+          <p id="group-tip" class="result-challenge" role="status" hidden></p>
+          <p id="play-step" class="play-step">Choisis un plat, puis son restaurant.</p>
+          <p id="empty-orders" class="empty-orders" hidden>Les commandes reviennent demain à minuit, heure de Paris.</p>
+          <p id="flash-notice" class="flash-notice" role="status" hidden>Une commande de dernière minute est disponible.</p>
+          <div id="order-list" class="orders" aria-label="Commandes disponibles"></div>
+          <div id="round-reviews" class="round-reviews" aria-label="Avis clients pendant la tournée" hidden></div>
+          <div class="play-controls">
+            <div class="record"><span>Record</span><strong id="best">0 pièces</strong></div>
+            <a id="regulars-link" class="text-button" href="#habitues">Les habitués</a>
+            <button id="end-round" class="text-button" type="button" hidden>Terminer</button>
+          </div>
+        </div>
+        <section id="local-mission" class="challenge-card local-mission" aria-labelledby="local-mission-title" hidden>
+          <h2 id="local-mission-title"></h2>
+          <p id="local-mission-copy"></p>
+          <progress id="local-mission-bar" max="3" value="0" aria-label="Progression de la mission locale"></progress>
+          <p id="local-mission-count"></p>
+          <button id="local-mission-story" class="text-button" type="button" hidden>Lire l’anecdote du lieu ↗</button>
+        </section>
+        <div id="challenge-card" class="challenge-card">
+          <div class="challenge-heading"><span class="challenge-icon" aria-hidden="true">ϟ</span><h2 id="challenge-title">Défi du jour</h2></div>
+          <p id="challenge-copy"></p>
+          <progress id="mission-bar" value="0" aria-label="Progression du défi du jour"></progress>
+          <div class="challenge-footer"><p id="challenge-progress" class="challenge-progress"></p><button id="challenge-action" class="text-button" type="button">Jouer le défi <span aria-hidden="true">↗</span></button><a id="speed-food" class="text-button" href="https://www.speed-food.fr/" hidden>Découvrir Speed Food <span aria-hidden="true">↗</span></a></div>
+          <button id="express-action" class="secondary express-action" type="button">Défi express · 30 s</button>
+        </div>
+      </aside>
+    </section>
+    <section id="reward-card" class="reward-card" aria-labelledby="reward-title">
+      <div class="reward-title-group">
+        <span class="reward-symbol" aria-hidden="true">€</span>
+        <h2 id="reward-title">Ta remise Speed Food</h2>
+      </div>
+      <div class="reward-meter">
+        <div><strong id="reward-credit">…</strong><span id="reward-target">Première remise dès 14 000 crédits</span></div>
+        <progress id="reward-bar" max="14000" value="0" aria-label="Progression vers la prochaine remise"></progress>
+        <p id="reward-status" role="status">Chargement de ta remise…</p>
+        <a id="reward-sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Se connecter avec ChatGPT</a>
+        <button id="reward-retry" class="text-button" type="button" hidden>Réessayer</button>
+      </div>
+      <button id="reward-code-button" class="primary" type="button" hidden>Obtenir mon code <span aria-hidden="true">↗</span></button>
+    </section>
+    <section id="histoires" class="local-journal" aria-labelledby="journal-title">
+      <div class="journal-heading">
+        <div>
+          <h2 id="journal-title">Histoires du coin</h2>
+          <p id="journal-progress">Une nouvelle histoire chaque jour.</p>
+        </div>
+        <div class="journal-nav" role="group" aria-label="Feuilleter le carnet">
+          <button id="story-prev" class="secondary" type="button" aria-label="Histoire précédente" disabled>←</button>
+          <span id="story-page"></span>
+          <button id="story-next" class="secondary" type="button" aria-label="Histoire suivante" disabled>→</button>
+        </div>
+      </div>
+      <div class="story-picker"><label for="story-select">Choisir une histoire</label><select id="story-select" aria-controls="story-entry"></select></div>
+      <article id="story-entry" class="story-entry" aria-labelledby="story-title">
+        <figure class="story-picture">
+          <img id="story-image" width="720" height="480" alt="" loading="lazy">
+          <figcaption id="story-image-caption">Illustration</figcaption>
+        </figure>
+        <div class="story-content">
+          <p id="story-category" class="story-category"></p><p id="story-place" class="story-place"></p>
+          <h3 id="story-title" tabindex="-1"></h3>
+          <p id="story-body"></p>
+          <div class="story-links">
+            <button id="story-map" class="text-button" type="button">Voir sur la carte ↑</button>
+            <a id="story-source" class="text-button" target="_blank" rel="noopener">Source ↗</a>
+          </div>
+        </div>
+      </article>
+      <section id="habitues" class="regulars-section" aria-labelledby="regulars-title">
+        <h3 id="regulars-title" tabindex="-1">Les habitués de la tournée</h3>
+        <p>Livre trois fois le même habitué pour découvrir son petit mot.</p>
+        <div id="regulars-cards" class="regulars-cards"></div>
+      </section>
+    </section>
+    <section class="invite-card" aria-labelledby="invite-title">
+      <div>
+        <h2 id="invite-title">Il y a de la place dans l’équipe</h2>
+        <p id="invite-summary">Invite un ami. Sa première livraison avec des crédits te rapporte <strong>900 crédits de remise</strong>, une seule fois.</p>
+      </div>
+      <button id="invite-open" class="secondary" type="button">Inviter un ami <span aria-hidden="true">↗</span></button>
+    </section>
+  </main>
+  <section id="screen-panel" class="screen-panel" role="dialog" aria-labelledby="screen-panel-title" hidden>
+    <div class="screen-panel-heading"><h2 id="screen-panel-title" tabindex="-1">Ta tournée</h2><button id="screen-panel-close" class="icon-close" type="button" aria-label="Revenir au jeu">×</button></div>
+    <p id="screen-live-note" class="screen-note" hidden>Le chrono continue pendant la tournée.</p>
+    <nav id="journal-tabs" class="screen-subtabs" aria-label="Carnet" hidden><button type="button" data-screen="stories">Histoires</button><button type="button" data-screen="regulars">Habitués</button></nav>
+    <div class="screen-panel-content">
+      <div id="screen-souvenirs" class="screen-view" hidden></div><div id="screen-tour" class="screen-view" hidden><section id="souvenir-carnet" class="souvenir-carnet"><p class="hub-eyebrow">LES PETITS CHEMINS FONT LES SOUVENIRS</p><h3>Mon carnet d’escales</h3><p>Une livraison dans chacun des cinq coins du jeu révèle une petite carte souvenir. Explore à ton rythme, sans bonus de crédits.</p><div id="souvenir-list" class="souvenir-list"></div><p class="hub-note">Nouveaux souvenirs enregistrés sur cet appareil, pour ton compte. Les écussons et les déblocages déjà obtenus restent dans Équipe.</p><button id="souvenir-share" class="secondary" type="button" hidden>Créer la carte de ma dernière tournée</button></section></div>
+      <section id="little-challenges" class="little-challenges" aria-labelledby="little-challenge-title"><p class="hub-eyebrow">UNE TOURNÉE, UNE PETITE ENVIE</p><h3 id="little-challenge-title">Ton petit défi</h3><div id="little-challenge-options" class="little-challenge-options"></div><p id="little-challenge-status" class="hub-note" role="status"></p><p id="little-challenge-progress" class="little-challenge-progress" hidden></p><p class="hub-note">Trois tampons décoratifs à collectionner dans Mon carnet. Les délais et tous les gains restent identiques.</p></section>
+      <section id="play-stamps" class="play-stamps"><h3>Les tampons des petites tournées</h3><div id="play-stamp-list" class="play-stamp-list"></div><p class="hub-note">Ta collection est enregistrée sur cet appareil, pour ton compte. Tu peux refaire chaque défi, sans obligation quotidienne.</p></section>
+      <div id="screen-stories" class="screen-view" hidden></div>
+      <div id="screen-regulars" class="screen-view" hidden></div>
+      <div id="screen-rewards" class="screen-view" hidden></div>
+      <div id="screen-places" class="screen-view" hidden></div><div id="screen-community" class="screen-view human-hub" hidden>
+ <p class="hub-eyebrow">LES PETITS TRAJETS, LES BELLES RENCONTRES</p><p id="hub-welcome">Content de te retrouver sur les routes des Landes.</p>
+ <div class="hub-tabs" role="group" aria-label="Vie du quartier"><button data-hub="encounters" aria-pressed="true">Rencontres</button><button data-hub="village" aria-pressed="false">Quartier</button><button data-hub="speedfood" aria-pressed="false">Speed Food</button><button data-hub="friends" aria-pressed="false">Entre amis</button></div>
+ <section data-hub-page="encounters"><h3>Les rencontres de la tournée</h3><p class="hub-note">Des personnages fictifs et de petits moments de vie. Répondre est facultatif et ne change aucun gain.</p><div id="encounter-list"></div></section>
+ <section data-hub-page="village" hidden><h3>Notre quartier prend vie</h3><p id="community-status" role="status">Chargement du quartier…</p><strong id="community-goal"></strong><progress id="community-progress" max="12" value="0" aria-label="Progression collective"></progress><p id="community-mine"></p><button id="community-join" class="primary" type="button" disabled>Participer au quartier</button><button id="community-refresh" class="text-button" type="button">Actualiser</button><p class="hub-note">Participation facultative. Les livraisons validées des tournées commencées après ton inscription embellissent les places du jeu. Les étapes sont décoratives et les gains restent identiques. Tes contributions déjà validées restent acquises au quartier si tu te retires.</p><ol id="community-milestones" class="hub-milestones"></ol></section>
+ <section data-hub-page="speedfood" hidden><div class="hub-host"><span class="courier-portrait" data-courier="andy" aria-hidden="true"></span><div><h3>Un jeu du coin, une équipe du coin</h3><p>Andy et l’équipe Speed Food, sur les routes de Biscarrosse et Parentis.</p></div></div><p class="host-note">Les petites attentions font les bonnes tournées : un repas apporté, un bonsoir et le plaisir de se retrouver.</p><p>Dans le jeu, tu découvres les quartiers à travers des restaurants fictifs. Dans la vraie vie, retrouve le service et les restaurants disponibles sur le site Speed Food.</p><a class="primary hub-link" href="https://www.speed-food.fr/" target="_top" data-speedfood>Découvrir les restaurants sur Speed Food</a><p class="hub-note">Les disponibilités et les conditions sont celles du site Speed Food.</p><button class="secondary" id="hub-rewards" type="button">Retrouver mes crédits et remises</button><button class="secondary" id="hub-invite" type="button">Inviter un ami</button><p>Tu connais déjà Speed Food ? Merci de faire partie de l’aventure. Tu découvres l’équipe ? Bienvenue, prends le temps de faire un tour.</p>
+ <form id="feedback-form"><h3>Un petit mot à l’équipe</h3><label for="feedback-kind">Ton retour</label><select id="feedback-kind"><option value="idea">Une idée</option><option value="bug">Un problème</option><option value="thanks">Un petit merci</option></select><label for="feedback-message">Ton message</label><textarea id="feedback-message" minlength="5" maxlength="600" rows="3" required placeholder="Qu’aimerais-tu améliorer ?"></textarea><p class="hub-note">Ton message est privé, destiné à Andy. Évite d’y mettre des coordonnées ou des informations personnelles.</p><button class="primary" type="submit">Envoyer mon retour</button><p id="feedback-status" role="status"></p></form>
+ <section id="community-admin" hidden><h3>Le jeu et sa communauté</h3><button id="community-dashboard" class="secondary" type="button">Voir les indicateurs</button><div id="community-metrics"></div><h4>Les derniers retours privés</h4><div id="community-feedback"></div></section></section>
+ <section data-hub-page="friends" hidden><h3>Une tournée entre amis, à ton rythme</h3><p>Le Rush de la plage propose trois commandes, le même livreur Alex et le même scénario pour une date donnée. Aucun crédit de remise supplémentaire.</p><button id="hub-friend" class="primary" type="button">Préparer mon Rush</button><p>À la fin, partage ton objectif avec « Bats ma tournée ». Ton ami pourra essayer le même scénario quand il le souhaite.</p><p class="hub-note">L’objectif reçu par lien est un score annoncé par ton ami. Les classements des statistiques utilisent les livraisons validées par le serveur.</p><h3>Une carte postale de ta tournée</h3><p>Après une tournée, choisis « Créer ma carte » pour personnaliser une vraie vue du jeu et la partager si tu en as envie.</p></section>
+</div>
+
+    </div>
+  </section>
+  <footer class="site-footer">
+    <div class="top-inner">
+      <p>Tournée Express · Un jeu Speed Food à Biscarrosse et Parentis</p>
+      <a class="footer-order" href="https://www.speed-food.fr/">Commander sur Speed Food <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+  <dialog id="stats-dialog" class="stats-dialog" aria-labelledby="stats-title">
+    <div class="dialog-body">
+      <div class="dialog-heading">
+        <h2 id="stats-title">Statistiques</h2>
+        <button class="icon-close" type="button" data-close="stats-dialog" aria-label="Fermer les statistiques">×</button>
+      </div>
+      <p id="stats-status" class="dialog-copy" role="status"></p>
+      <button id="stats-retry" type="button" class="secondary small" hidden>Réessayer</button>
+      <div id="stats-content" hidden>
+        <section class="stats-section" aria-labelledby="stats-personal-title">
+          <div class="stats-section-heading">
+            <h3 id="stats-personal-title">Mes statistiques</h3>
+            <span>Depuis le début</span>
+          </div>
+          <dl class="stats-totals">
+            <div><dt>Livraisons</dt><dd id="stats-deliveries">0</dd></div>
+            <div><dt>Pièces gagnées</dt><dd id="stats-coins">—</dd></div>
+            <div><dt>Pièces par livraison</dt><dd id="stats-ratio">—</dd></div>
+            <div><dt>Avis positifs</dt><dd id="stats-positive">0</dd></div>
+          </dl>
+          <p id="stats-reviews" class="stats-detail"></p>
+            <p id="stats-history" class="stats-detail" hidden></p>
+            <p class="stats-detail">Ratio = pièces validées ÷ livraisons correspondantes. Les tournées d’entraînement ne comptent pas.</p>
+        </section>
+        <section class="stats-section" aria-labelledby="stats-rank-title">
+          <div class="stats-section-heading">
+            <h3 id="stats-rank-title">Classement des joueurs</h3>
+          </div>
+          <div id="stats-metrics" class="stats-metrics" role="group" aria-label="Critère du classement">
+            <button type="button" data-metric="deliveries" aria-pressed="true">Livraisons</button>
+            <button type="button" data-metric="coins" aria-pressed="false">Pièces</button>
+            <button type="button" data-metric="ratio" aria-pressed="false">Ratio</button>
+            <button type="button" data-metric="positive" aria-pressed="false">Avis positifs</button>
+          </div>
+          <p id="stats-board-status" class="stats-detail" role="status"></p>
+          <table id="stats-board" class="stats-board" hidden>
+            <thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col" id="stats-score-title">Livraisons</th></tr></thead>
+            <tbody id="stats-leaders"></tbody>
+          </table>
+          <form id="stats-profile" class="stats-profile">
+            <label for="stats-nickname">Ton pseudo</label>
+            <p id="stats-profile-help" class="stats-detail">Choisis un pseudo pour apparaître au classement.</p>
+            <div class="stats-profile-fields">
+              <input id="stats-nickname" type="text" minlength="3" maxlength="20" autocomplete="off" aria-describedby="stats-profile-help" required>
+              <button id="stats-join" type="submit" class="secondary small">Participer</button>
+            </div>
+            <button id="stats-leave" type="button" class="text-button" hidden>Me retirer du classement</button>
+            <p id="stats-profile-status" class="stats-detail" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2 id="settings-title">Réglages et sauvegarde</h2><button class="icon-close" type="button" data-close="settings-dialog" aria-label="Fermer les réglages">×</button></div>
+      <label class="settings-label" for="graphics-quality">Qualité des graphismes</label>
+      <select id="graphics-quality" class="settings-select"><option value="auto">Automatique</option><option value="fluid">Priorité à la fluidité</option><option value="detail">Priorité aux détails</option></select>
+      <p class="dialog-copy">Automatique adapte la résolution à la taille de l’écran. Fluidité réduit la résolution et limite les animations du trajet à 30 images par seconde.</p>
+      <label class="settings-check"><input id="speedfood-invitations" type="checkbox" checked> Afficher une invitation Speed Food entre les tournées</label><label class="settings-check"><input id="usage-consent" type="checkbox"> Partager des statistiques d’usage avec Andy</label><p class="dialog-copy">Facultatif : fonctions consultées, clics et partages confirmés, comptés au plus une fois par jour et par compte pour chaque indicateur. Aucun service publicitaire tiers.</p><label for="season-setting">Ambiance des Landes</label><select id="season-setting"><option value="auto">Selon la saison</option><option value="spring">Printemps</option><option value="summer">Été</option><option value="autumn">Automne</option><option value="winter">Hiver</option></select><button id="season-apply" type="button" class="secondary">Appliquer l’ambiance</button><p id="season-note" class="dialog-copy">Le jeu se recharge entre deux tournées pour changer d’ambiance.</p><p id="performance-summary" class="dialog-copy" role="status">Les mesures apparaissent pendant les trajets. Elles décrivent le dessin CPU, pas une mesure de fluidité sur tous les téléphones.</p><label class="settings-check"><input id="motion-reduced" type="checkbox"> Réduire les mouvements et les animations</label><h3>Sauvegarde</h3><p id="save-status" class="dialog-copy" role="status">Ta progression reste sur cet appareil, avec une copie de secours.</p>
+      <p class="dialog-copy">Les crédits de remise et les statistiques validés sont liés à ton compte. Les livreurs, finitions et objectifs locaux restent dans ce navigateur : évite d’en effacer les données.</p>
+      <p id="connection-status" class="dialog-copy" role="status"></p>
+      <p class="dialog-copy">Pour inviter un ami, partage le lien du jeu. Si une page indique qu’il n’a pas accès, le propriétaire doit vérifier les autorisations du site.</p>
+    </div>
+  </dialog>
+  <dialog id="music-dialog" aria-labelledby="music-title">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2 id="music-title">Au rythme des Landes</h2><button class="icon-close" type="button" data-close="music-dialog" aria-label="Fermer les réglages audio">×</button></div>
+      <div class="music-track">
+        <span class="music-track-icon" aria-hidden="true">♪</span>
+        <div><p>THÈME ORIGINAL</p><h3>Les chemins des pins</h3><span>Fifre, accordéon et petites percussions</span></div>
+      </div>
+      <p class="dialog-copy">Une danse légère inspirée du Sud-Ouest, pour accompagner tes tournées. La musique se met en pause quand tu quittes le jeu.</p>
+      <button id="music-toggle" class="primary music-toggle" type="button" aria-pressed="false">Écouter la musique</button>
+      <label class="music-volume-label" for="music-volume">Volume <output id="music-volume-value" for="music-volume">35 %</output></label>
+      <input id="music-volume" class="music-volume" type="range" min="0" max="100" step="5" value="35" aria-label="Volume de la musique">
+      <div class="effects-settings"><button id="effects-toggle" class="secondary" type="button" aria-pressed="true">Couper les effets sonores</button><label for="effects-volume">Effets sonores <span id="effects-volume-value">35 %</span></label><input id="effects-volume" class="music-volume" type="range" min="0" max="100" step="5" value="35" aria-label="Volume des effets sonores"></div>
+      <p id="music-status" class="music-status" role="status">Musique coupée.</p>
+      <p class="music-credit">Mélodie et instruments créés pour le jeu, sans extrait musical tiers.</p>
+    </div>
+  </dialog>
+  <dialog id="local-dialog" aria-labelledby="local-name">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2 id="local-name"></h2><button class="icon-close" type="button" data-close="local-dialog" aria-label="Fermer">×</button></div>
+      <p id="local-city" class="story-place"></p>
+      <p id="local-lock" class="dialog-copy"></p>
+      <button id="local-read" class="primary" type="button" hidden>Lire l’histoire <span aria-hidden="true">↗</span></button>
+    </div>
+  </dialog>
+  <dialog id="invite-dialog" aria-labelledby="invite-dialog-title">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2 id="invite-dialog-title">Invite un ami</h2><button class="icon-close" type="button" data-close="invite-dialog" aria-label="Fermer">×</button></div>
+      <p class="dialog-copy">Envoie ton lien à quelqu’un qui découvre Tournée Express. Quand cette personne termine sa première livraison qui rapporte des crédits, ton solde augmente de 900 crédits de remise. Tu peux gagner ce bonus une seule fois.</p>
+      <label id="invite-link-label" for="invite-link" hidden>Ton lien à partager</label>
+      <input id="invite-link" type="url" readonly hidden>
+      <div id="invite-actions" class="result-actions invite-actions" hidden>
+        <button id="invite-share" class="primary" type="button">Partager le lien</button>
+        <button id="invite-copy" class="secondary" type="button">Copier</button>
+      </div>
+      <p id="invite-feedback" class="dialog-copy" role="status"></p>
+      <a id="invite-sign-in" class="text-button" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Se connecter avec ChatGPT</a>
+    </div>
+  </dialog>
+  <dialog id="driver-guide-dialog" class="driver-guide-dialog" aria-labelledby="driver-guide-title" aria-describedby="driver-guide-copy">
+    <div class="dialog-body">
+      <div class="dialog-heading">
+        <div class="driver-guide-host"><span class="courier-portrait" data-courier="andy" aria-hidden="true"></span><span>Guide du livreur</span></div>
+        <button id="driver-guide-close" class="icon-close" type="button" aria-label="Quitter le guide">×</button>
+      </div>
+      <p id="driver-guide-step" class="driver-guide-step"></p>
+      <progress id="driver-guide-progress" max="9" value="1" aria-label="Avancement du guide"></progress>
+      <h2 id="driver-guide-title"></h2>
+      <p id="driver-guide-copy" class="dialog-copy"></p>
+      <div id="driver-guide-details" class="driver-guide-details"></div>
+      <button id="driver-guide-feature" class="secondary driver-guide-feature" type="button" hidden></button>
+      <div class="driver-guide-actions">
+        <button id="driver-guide-back" class="secondary" type="button" hidden>Précédent</button>
+        <button id="driver-guide-next" class="primary" type="button">Commencer le guide</button>
+      </div>
+      <button id="driver-guide-exit" class="text-button driver-guide-exit" type="button">Faire le guide plus tard</button>
+    </div>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2>Comment jouer</h2><button class="icon-close" type="button" data-close="help-dialog" aria-label="Fermer">×</button></div>
+      <ol class="rules">
+        <li>Touche le portrait d’un client ou choisis sa commande dans la liste. Touche ensuite <strong>Récupérer la commande</strong> ou le restaurant pour lancer la livraison.</li>
+        <li>Sur la carte, touche un premier client puis un client marqué <strong>+</strong>. Ils ont commandé le même plat au même restaurant. Appuie sur <strong>Récupérer les 2 commandes</strong> pour livrer dans l’ordre choisi.</li>
+        <li>En tournée libre, une commande peut être prête à ton arrivée au restaurant. Prends les deux ou continue avec ta commande.</li>
+        <li>Dans les missions locales, le jeu peut te proposer un détour si la circulation ralentit la route directe. Garde un œil sur les commandes de dernière minute.</li>
+        <li>Livre cinq fois dans un quartier pour débloquer son écusson. Tu peux ensuite l’équiper dans Équipe.</li>
+        <li id="help-delivery-credits"></li>
+        <li>En Tournée libre et dans le Défi Speed Food, la plupart des commandes laissent entre 35 et 45 secondes à partir de leur apparition.</li>
+        <li>Ta première remise de 1 € se débloque à 14 000 crédits. Les suivantes se débloquent à 20 000 crédits. Au-delà de 20 000 crédits, chaque tranche de 1 000 ajoute 0,05 €. Donne ton code à ton livreur Speed Food. La validation remet ton solde de remise à zéro.</li>
+        <li>Tu as jusqu’à 90 secondes par tournée et 12 livraisons par jour. Enchaîne 2, 4 ou 6 livraisons à l’heure pour décrocher le bronze, l’argent ou l’or.</li>
+        <li>En Tournée libre et dans le Défi Speed Food, le jeu ajoute 1 jeton d’équipe dès que tu franchis une tranche de 100 pièces. Retrouve tes jetons dans Équipe. Une livraison de La Table du Lac rapporte 50 % de pièces en plus.</li>
+      </ol>
+      <button class="primary" type="button" data-close="help-dialog">Compris</button>
+    </div>
+  </dialog>
+  <dialog id="reward-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2>Ton code Speed Food</h2><button class="icon-close" type="button" data-close="reward-dialog" aria-label="Fermer">×</button></div>
+      <p id="reward-code-value" class="reward-code-value"></p>
+      <p id="reward-code-amount" class="dialog-copy"></p>
+      <p class="dialog-copy">Transmets ce code à ton livreur Speed Food pour déduire la remise de ta commande. Le code est utilisable une seule fois. Après validation, tes crédits remise repartent à zéro.</p>
+      <button id="reward-copy" class="primary" type="button">Copier le code</button>
+      <p id="reward-copy-status" class="dialog-copy" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="redeem-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2>Valider une remise</h2><button class="icon-close" type="button" data-close="redeem-dialog" aria-label="Fermer">×</button></div>
+      <form id="redeem-form" class="redeem-form">
+        <label for="redeem-code">Code donné par le client</label>
+        <input id="redeem-code" placeholder="SF-XXXX-XXXX" type="text" maxlength="12" autocomplete="off" spellcheck="false" required>
+        <button id="redeem-check" class="secondary" type="submit">Vérifier le code</button>
+        <p id="redeem-result" class="dialog-copy" role="status"></p>
+        <button id="redeem-confirm" class="primary" type="button" hidden>Valider la remise</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="team-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2>Équipe</h2><button class="icon-close" type="button" data-close="team-dialog" aria-label="Fermer">×</button></div>
+      <p class="dialog-copy">Bienvenue dans l’équipe Speed Food. Choisis qui prend le volant et personnalise la voiture pour ta prochaine tournée.</p>
+      <h3 class="team-heading">Livreurs</h3>
+      <div id="courier-options" class="team-options"></div>
+      <h3 class="team-heading">Finitions de la voiture</h3>
+      <p id="team-balance" class="team-balance"></p>
+      <div id="team-options" class="team-options"></div>
+      <h3 class="team-heading">Écussons de quartier</h3>
+      <div id="badge-options" class="team-options"></div>
+      <p id="team-message" class="dialog-copy" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="andy-car-dialog" class="car-dialog" aria-labelledby="andy-car-title">
+    <div class="dialog-body">
+      <div class="dialog-heading">
+        <div class="car-driver">
+          <span class="courier-portrait" data-courier="andy" aria-hidden="true"></span>
+          <h2 id="andy-car-title">La voiture d’Andy</h2>
+        </div>
+        <button class="icon-close" type="button" data-close="andy-car-dialog" aria-label="Fermer l’aperçu">×</button>
+      </div>
+      <div class="car-showcase">
+        <canvas id="andy-car-preview" width="780" height="430" role="img" aria-label="Voiture premium orange cuivré avec le logo Speed Food sur les portières."></canvas>
+      </div>
+      <div class="car-angles" role="group" aria-label="Angle de vue de la voiture">
+        <button type="button" data-car-angle="front" aria-pressed="true">Avant</button>
+        <button type="button" data-car-angle="side" aria-pressed="false">Profil</button>
+        <button type="button" data-car-angle="rear" aria-pressed="false">Arrière</button>
+      </div>
+      <p class="car-caption">Orange cuivré, toit noir façon carbone, liseré doré et jantes bronze.</p>
+    </div>
+  </dialog>
+  <dialog id="map-dialog" class="map-dialog" aria-label="Carte de livraison en plein écran"></dialog>
+  <dialog id="story-dialog" class="story-dialog" aria-labelledby="story-card-title">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2 id="story-card-title">La carte de ta tournée</h2><button class="icon-close" type="button" data-close="story-dialog" aria-label="Fermer la story">×</button></div>
+      <p class="dialog-copy">Ton livreur, ta voiture, ton score. À toi de défier tes amis !</p>
+      <label for="postcard-message">Ton petit mot</label><input id="postcard-message" type="text" maxlength="80" value="Un petit tour dans les Landes."><div id="story-formats" class="story-formats" role="group" aria-label="Format de l’image"><button type="button" data-format="postcard" aria-pressed="true">Carte postale</button>
+        <button class="secondary" type="button" data-format="story" aria-pressed="true">Story 9:16</button><button class="secondary" type="button" data-format="square" aria-pressed="false">Carré 1:1</button>
+      </div>
+      <div class="story-preview"><img id="score-story-image" alt="Carte de résultat de la tournée" hidden></div>
+      <p id="story-status" class="dialog-copy" role="status"></p>
+      <div class="story-actions"><a id="story-download" class="primary" download="tournee-express-story.png">Enregistrer l’image</a><button id="story-share" class="secondary" type="button" hidden>Partager l’image</button></div>
+    </div>
+  </dialog>
+  <dialog id="result-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><h2>Tournée terminée</h2><button class="icon-close" type="button" data-close="result-dialog" aria-label="Fermer">×</button></div>
+      <p id="result-score" class="result-score"><span id="result-total">0</span> <small>pièces</small></p>
+      <p id="result-record" class="result-record" hidden>Nouveau record personnel</p>
+      <dl class="round-summary">
+        <div><dt>Livraisons</dt><dd id="result-deliveries">0</dd></div>
+        <div><dt>À l’heure</dt><dd id="result-punctuality">—</dd></div>
+        <div><dt>Pièces / livraison</dt><dd id="result-average">—</dd></div>
+        <div><dt>Pièces cumulées</dt><dd id="result-lifetime">—</dd></div>
+      </dl>
+      <p id="result-details" class="dialog-copy"></p>
+      <div id="result-openings" class="result-openings" hidden></div>
+      <p id="result-rewards" class="result-rewards" role="status" hidden></p>
+      <section id="result-play" class="result-play" hidden aria-labelledby="result-play-title"><p class="hub-eyebrow">LE SOUVENIR QUI RESTE</p><h3 id="result-play-title"></h3><p id="result-play-copy"></p><p id="result-play-memory"></p><button id="result-moment-share" class="secondary" type="button">Mettre ce souvenir sur ma carte</button></section>
+      <div id="result-progress" class="result-progress" hidden>
+        <p id="result-progress-text"></p>
+        <progress id="result-progress-bar" value="0" max="1" aria-label="Progression vers le prochain déblocage"></progress>
+      </div>
+      <div id="result-medal" class="result-medal" hidden><span id="medal-icon" aria-hidden="true"></span><div><strong id="medal-title"></strong><p id="medal-message" class="medal-message"></p><p id="medal-details"></p></div></div>
+      <section id="result-highlights" class="result-highlights" hidden aria-labelledby="result-highlights-title"><p id="result-highlights-title" class="hub-eyebrow">TES TEMPS FORTS</p><canvas id="result-route" width="640" height="360" role="img" aria-label="Carte du trajet de la tournée, numérotée dans l’ordre des livraisons"></canvas><ul id="result-highlight-list"></ul></section>
+      <div id="result-reviews" class="round-reviews" aria-label="Bilan des avis clients" hidden></div>
+      <p id="result-quota" class="dialog-copy" hidden>Quota du jour atteint. Reviens à partir de minuit, heure de Paris.</p>
+      <p id="result-challenge" class="result-challenge" hidden></p>
+      <p id="result-rush" class="result-challenge" hidden></p>
+      <p id="result-itinerary" class="result-challenge" hidden></p>
+      <button id="result-local-story" class="secondary result-letters" type="button" hidden>Lire l’anecdote du lieu ↗</button>
+      <button id="result-letters" class="secondary result-letters" type="button" hidden></button>
+      <p id="result-souvenir" class="result-souvenir" hidden></p>
+      <section id="result-speedfood" class="result-speedfood" hidden aria-label="Une pause chez Speed Food"><button id="result-speedfood-hide" class="icon-close" type="button" aria-label="Masquer les invitations Speed Food">×</button><span class="courier-portrait" data-courier="andy" aria-hidden="true"></span><div><strong>Une pause bien méritée</strong><p>Retrouve Andy et l’équipe pour découvrir les restaurants disponibles et préparer ton prochain repas.</p><a class="secondary" href="https://www.speed-food.fr/" target="_top" data-speedfood>Découvrir Speed Food</a></div></section>
+      <div class="result-actions">
+        <button id="replay" class="primary" type="button">Rejouer</button>
+        <button id="share" class="secondary" type="button">Partager le score</button>
+      </div>
+      <button class="secondary" id="result-community" data-screen="community" type="button" aria-controls="screen-panel">Retrouver le quartier</button><button id="story-open" class="story-open secondary" type="button" aria-haspopup="dialog" aria-controls="story-dialog">Créer ma carte</button>
+      <div id="rush-share" class="rush-share" hidden>
+        <label for="rush-link">Lien à envoyer</label>
+        <input id="rush-link" type="url" readonly>
+        <p id="rush-share-status" role="status"></p>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
