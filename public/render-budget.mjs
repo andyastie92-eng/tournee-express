@@ -19,6 +19,43 @@ export function createRenderBudget(changed=()=>{}){
     summary(){return{samples:costs.length,median:percentile(costs,.5),p95:percentile(costs,.95),fps:intervals.length>=15?1000/percentile(intervals,.5):null,scale};},
   };
 }
+// Outil de mesure facultatif : images par seconde, temps de dessin CPU par vue, appels de dessin.
+// N'influence ni le jeu ni la qualité automatique. Activé par le réglage ou par ?perf=1.
+export const viewOf=zoom=>zoom<.4?'large':zoom<.75?'quartier':'rue';
+export const viewNames={rue:'vue rue',quartier:'vue quartier',large:'vue large'};
+export function frameStatsLine({fps,cost,view,draws,triangles,scale}){
+  const parts=[fps?Math.round(fps)+' img/s':'— img/s',cost.toFixed(1)+' ms CPU'];
+  if(Number.isFinite(draws))parts.push(draws+' dessins',(triangles>=1000?Math.round(triangles/1000)+' k':triangles)+' tri.');
+  if(view)parts.push(viewNames[view]??view);
+  if(Number.isFinite(scale))parts.push('réso. '+scale+' %');
+  return parts.join(' · ');
+}
+export function createFrameMeter(output,toggle,scale=()=>null){
+  // Rythme = images réellement dessinées sur la dernière seconde (y compris les très lentes).
+  const views={rue:[],quartier:[],large:[]},stamps=[];let shown=0,enabled=false;
+  const rate=()=>{const span=stamps.length?stamps[stamps.length-1]-stamps[0]:0;return stamps.length>=3&&span>=400?(stamps.length-1)*1000/span:null;};
+  try{enabled=new URLSearchParams(location.search).has('perf')||localStorage.getItem('tournee-express-perf-hud')==='on';}catch{}
+  const apply=()=>{if(toggle)toggle.checked=enabled;if(output){output.hidden=!enabled;if(!enabled)output.textContent='';}};apply();
+  toggle?.addEventListener('change',()=>{enabled=toggle.checked;try{localStorage.setItem('tournee-express-perf-hud',enabled?'on':'off');}catch{}apply();});
+  return{
+    get enabled(){return enabled;},
+    get fps(){return rate();},
+    reset(){stamps.length=0;for(const list of Object.values(views))list.length=0;},
+    sample(now,cost,{view,draws,triangles}={}){
+      if(!Number.isFinite(cost)||cost<0)return;
+      if(stamps.length&&now-stamps[stamps.length-1]>2000)stamps.length=0;
+      stamps.push(now);while(stamps.length>2&&now-stamps[0]>1000)stamps.shift();
+      if(view&&views[view]){views[view].push(cost);if(views[view].length>90)views[view].shift();}
+      if(!enabled||!output||now-shown<250)return;shown=now;
+      const fps=rate();
+      output.textContent=frameStatsLine({fps,cost,view,draws,triangles,scale:scale()});
+    },
+    byView(){
+      const known=Object.entries(views).filter(([,list])=>list.length>=10);
+      return known.length?' Par vue : '+known.map(([key,list])=>`${viewNames[key]} ${percentile(list,.5).toFixed(1)} ms`).join(' · ')+'.':'';
+    },
+  };
+}
 export function createMotionPreference(){
   const system=window.matchMedia('(prefers-reduced-motion: reduce)'),control=document.getElementById('motion-reduced');let chosen=false;
   try{chosen=localStorage.getItem('tournee-express-motion')==='reduced';}catch{}

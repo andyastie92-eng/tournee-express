@@ -1,4 +1,4 @@
-import { createRenderBudget } from './render-budget.mjs';
+import { createRenderBudget, createFrameMeter } from './render-budget.mjs';
 export function pixelRatioFor(quality, ratio, width, height) {
   const cap = quality === 'fluid' ? 1 : quality === 'detail' ? 1.75 : 1.5;
   const budget = quality === 'fluid' ? 700000 : quality === 'detail' ? 2100000 : 1400000;
@@ -31,13 +31,19 @@ export function initGameSettings(onQuality) {
     try { localStorage.setItem('tournee-express-quality', quality); } catch {}
     onQuality();
   });
+  const meter=createFrameMeter($('perf-hud'),$('perf-hud-toggle'),()=>Math.round(budget.scale*100));
   window.addEventListener('online', connection);
   window.addEventListener('offline', connection);
   connection();
-  document.addEventListener('visibilitychange',()=>budget.reset());
+  document.addEventListener('visibilitychange',()=>{budget.reset();meter.reset();});
   return {
-    frame(now,cost){budget.sample(now,cost,quality==='auto');if(now-lastReport<1000)return;lastReport=now;const v=budget.summary();$('performance-summary').textContent=`Dessin CPU : médiane ${v.median.toFixed(1)} ms · p95 ${v.p95.toFixed(1)} ms${v.fps?' · rythme '+Math.round(v.fps)+' img/s':''}. Résolution automatique : ${Math.round(v.scale*100)} %.`;},
-    reset:()=>budget.reset(),
+    frame(now,cost,info={}){
+      if(info.active!==false)budget.sample(now,cost,quality==='auto');
+      meter.sample(now,cost,info);
+      if(info.active===false||now-lastReport<1000)return;lastReport=now;const v=budget.summary();
+      $('performance-summary').textContent=`Dessin CPU : médiane ${v.median.toFixed(1)} ms · p95 ${v.p95.toFixed(1)} ms${meter.fps?' · rythme '+Math.round(meter.fps)+' img/s':''}. Résolution automatique : ${Math.round(v.scale*100)} %.${meter.byView()}`;
+    },
+    reset:()=>{budget.reset();meter.reset();},
     ratio: (width, height) => pixelRatioFor(quality, window.devicePixelRatio, width, height)*(quality==='auto'?budget.scale:1),
     interval: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 1000 / 30 : 0,
     detail: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 0 : quality === 'detail' ? 2 : 1,

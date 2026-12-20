@@ -21,7 +21,7 @@ import { initGameScreen } from './game-screen.mjs';
 import { createProgressStore, PROGRESS_KEY } from './progress-store.mjs';
 import { initGameSettings, reportSave } from './game-settings.mjs';
 import { nextObjective } from './next-objective.mjs';
-import { createMotionPreference } from './render-budget.mjs';
+import { createMotionPreference, viewOf } from './render-budget.mjs';
 import { cameraLiftFor } from './landes-scenery.mjs';
 import { createSceneryMotion } from './scenery-motion.mjs';
 import { setPortrait, portraitIndex, portraitImage } from './characters.mjs';
@@ -386,7 +386,7 @@ function moveCar(updateCamera = true) {
     }
     liveCity.render(liveCamera, renderedCourier, getSkin().color, hasPremiumCar(), lightValue(), currentOrders(),trunk,gameSettings.detail(),{reduced:reducedMotion.matches});
     paintAmbientLife($('ambient-life'),project,{enabled:streetZoom>.5,detail:gameSettings.detail(),reduced:reducedMotion.matches});
-    if(active&&updateCamera&&!document.hidden)gameSettings.frame(timestamp,performance.now()-timestamp);
+    if(!document.hidden)gameSettings.frame(timestamp,performance.now()-timestamp,{active:active&&updateCamera,view:viewOf(streetZoom),...(liveCity.stats??{})});
     const modelScale = carScaleAt(streetZoom);
     const theta = renderedCourier.angle * Math.PI / 180;
     const silhouette = [-22,22].flatMap(x => [-11,11].flatMap(y => [0,17].map(z => project({
