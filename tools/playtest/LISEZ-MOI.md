@@ -11,3 +11,4 @@ Le rendu logiciel (SwiftShader) est lent : les images par seconde mesurées ici 
 - `mesure-dessin.py NOM LARGEUR HAUTEUR MOBILE(0/1) "" "?perf=1"` : compte les appels de dessin, triangles et `vertexAttribPointer` par image pendant un trajet (zoom par défaut puis maximal) et lit le compteur d'images du jeu. Captures dans /tmp.
 
 Compteur d'images dans le jeu : Réglages › « Afficher le compteur d'images », ou ajouter `?perf=1` à l'adresse.
+- `toucher.py NOM LARGEUR HAUTEUR MOBILE(0/1)` : Défi du jour ; pour chaque épingle visible, simule des touchers à 12, 20 et 28 px du centre et vérifie que l'épingle la plus proche est choisie (vue d'ensemble, retrait, zoom maximal), puis fait un vrai toucher décalé sur un client. Relancer `npm run dev` après avoir ajouté un fichier dans public (le serveur garde les fichiers en mémoire).

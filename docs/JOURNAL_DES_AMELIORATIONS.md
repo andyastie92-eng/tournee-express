@@ -2,6 +2,29 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 21/12/2026 — viser l'épingle la plus proche du doigt
+- **Pour le joueur :** toucher à côté d'une épingle client ou restaurant la sélectionne quand même, et quand deux épingles se chevauchent, c'est celle dont le centre est le plus proche du doigt qui est choisie. Un toucher franc sur une épingle visible n'est jamais détourné. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Comment :**
+  - nouveau module `public/tap-target.mjs`, branché sur la carte juste après le filtre des gestes (un glisser ou un pincement ne devient jamais un toucher) ;
+  - portée : 30 px au doigt (la moitié des 48 dp recommandés par Android, plus une marge), 22 px à la souris, et toujours au moins 12 px (doigt) ou 8 px (souris) au-delà du bord des grandes épingles ;
+  - seules les épingles visibles et actives comptent ; le clavier, les clics rejoués et les autres boutons de la carte ne sont pas touchés ;
+  - le choix rejoue le clic de l'épingle : mêmes règles, aucune donnée enregistrée.
+- **Ce qui a été mesuré (sonde `tools/playtest/toucher.py`, Défi du jour, Chrome) :**
+  - téléphone 390×760 : touchers à 28 px du centre d'une épingle client de 36 px, entre 0 et 50 % réussis avant selon la scène, 100 % après ; à 12 et 20 px, inchangé (déjà bon) ;
+  - ordinateur 1280×800 : à 28 px du centre d'une épingle de 45 px, 50 % avant (bord seulement), 100 % après ; un vrai clic à 28 px sélectionne bien le client et trace le trajet.
+- **Tests :**
+  - `npm test` (9 séries, dont la nouvelle `tests/tap-target-regressions.mjs` : plus proche, portée, égalité, toucher franc respecté, ordre après le filtre des gestes) et `npm run build` réussis ;
+  - tournées jouées jusqu'au bilan sur ordinateur (1280×800) et sur téléphone tactile (390×760), plus deux livraisons enchaînées avec « Client suivant », sans erreur JavaScript ;
+  - captures avant et après regardées (vue rue, sélection par un toucher décalé).
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels et 62 k triangles avant comme après, temps CPU médian 0,6 ms dans les deux cas (rendu logiciel, indicatif). Le calcul ne tourne qu'au moment d'un toucher.
+- **À vérifier sur un vrai téléphone :**
+  - toucher juste à côté d'une épingle client en vue rue, puis entre deux épingles proches : la plus proche doit être choisie ;
+  - vérifier qu'un glisser de la carte ne sélectionne jamais rien.
+- **Constaté, non traité :**
+  - la mesure « points à 20 px » de `tournee.py` ne voit que la zone CSS (pas la visée) et les épingles restaurant y sont désactivées entre deux livraisons : utiliser `toucher.py` ;
+  - en vue rue, les épingles proches du haut de la carte passent sous la barre de zoom (prochaine idée : écarter les épingles superposées) ;
+  - deux ressources renvoient toujours 404 pendant une tournée.
+
 ## 20/12/2026 (soir) — mesurer la fluidité et alléger le dessin
 - **Pour le joueur :** rien ne change à l'écran, mais chaque image de la vue 3D demande environ 40 % d'appels de dessin en moins. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Compteur d'images (outil de mesure, coupé par défaut) :**
