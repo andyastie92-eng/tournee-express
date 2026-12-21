@@ -8,3 +8,6 @@ Les chemins de sortie des captures sont à adapter en tête de chaque script.
 - `vues-3d.py '[[x,y,zoom,cap],...]' NOM` : rend des vues 3D fixes, ancienne et nouvelle version côte à côte (nécessite un petit serveur statique, voir le script).
 
 Le rendu logiciel (SwiftShader) est lent : les images par seconde mesurées ici ne reflètent pas un téléphone réel.
+- `mesure-dessin.py NOM LARGEUR HAUTEUR MOBILE(0/1) "" "?perf=1"` : compte les appels de dessin, triangles et `vertexAttribPointer` par image pendant un trajet (zoom par défaut puis maximal) et lit le compteur d'images du jeu. Captures dans /tmp.
+
+Compteur d'images dans le jeu : Réglages › « Afficher le compteur d'images », ou ajouter `?perf=1` à l'adresse.

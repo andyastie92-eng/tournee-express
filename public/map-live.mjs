@@ -558,6 +558,7 @@ function signageTexture(gl) {
   bindTexture(gl, 1, source);
 }
 
+const roadCell = 150;
 export function createLiveCity(canvas) {
   const gl = canvas.getContext('webgl', { alpha: false, depth: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return null;
@@ -569,6 +570,11 @@ export function createLiveCity(canvas) {
   const attributes = [['aPosition', 3, 0], ['aNormal', 3, 12], ['aColor', 4, 24], ['aSurface', 3, 40], ['aTangent', 3, 52], ['aAnchor', 4, 64]]
     .map(([key, size, offset]) => [gl.getAttribLocation(program, key), size, offset]);
   for (const [index] of attributes) gl.enableVertexAttribArray(index);
+  // Un VAO par maillage évite six vertexAttribPointer par appel de dessin (repli sans l'extension).
+  const vaoExt = gl.getExtension('OES_vertex_array_object');
+  const stats = { draws: 0, triangles: 0, city: 0, details: 0, roads: 0, npc: 0, effects: 0 };
+  let statGroup = 'city', groundValue = -1;
+  const forget = model => { if (model?.vao) vaoExt.deleteVertexArrayOES(model.vao); if (model) gl.deleteBuffer(model.buffer); };
   const { objects, facades } = createScenery();
   const streets = createStreetLayout(objects);
   bindTexture(gl, 0, terrainImage(objects, streets, 2048));
@@ -594,8 +600,21 @@ export function createLiveCity(canvas) {
   const anchors = sceneryAnchors(objects);
   const city = [...cityGroups.values()].map(({x,y,faces,coarse})=>({x,y,model:mesh(gl,faces,anchors),coarse:mesh(gl,coarse,anchors)}));
   const obstacles = cameraObstacles(objects);
-  const roadModels = streets.features.filter(({ faces }) => faces.length).map(({ center, radius, faces }) =>
-    ({ center, radius, model: mesh(gl, faces) }));
+  // Routes regroupées par îlot (un appel de dessin par îlot au lieu d'un par tronçon).
+  // Ordre d'origine conservé dans chaque îlot ; rayon englobant = au moins les mêmes tronçons visibles.
+  const roadCells = new Map();
+  for (const feature of streets.features) {
+    if (!feature.faces.length) continue;
+    const key = Math.floor(feature.center.x / roadCell) + ':' + Math.floor(feature.center.y / roadCell);
+    if (!roadCells.has(key)) roadCells.set(key, []);
+    roadCells.get(key).push(feature);
+  }
+  const roadModels = [...roadCells.values()].map(members => {
+    const center = { x: members.reduce((sum, { center }) => sum + center.x, 0) / members.length,
+      y: members.reduce((sum, { center }) => sum + center.y, 0) / members.length };
+    const radius = Math.max(...members.map(feature => Math.hypot(feature.center.x - center.x, feature.center.y - center.y) + feature.radius));
+    return { center, radius, model: mesh(gl, members.flatMap(({ faces }) => faces)) };
+  });
   const groupedDetails = new Map();
   const blockSize = 115;
   for (const { center, details } of objects) {
@@ -613,7 +632,7 @@ export function createLiveCity(canvas) {
   const npcDressing=mesh(gl,npcLife.dressing);
   function npcMesh(actor){
     const key=npcModelKey(actor);if(npcMeshes.has(key))return npcMeshes.get(key);
-    if(npcMeshes.size>=96){const oldest=npcMeshes.keys().next().value;gl.deleteBuffer(npcMeshes.get(oldest).buffer);npcMeshes.delete(oldest);}
+    if(npcMeshes.size>=96){const oldest=npcMeshes.keys().next().value;forget(npcMeshes.get(oldest));npcMeshes.delete(oldest);}
     const model=mesh(gl,npcFaces(actor));npcMeshes.set(key,model);return model;
   }
   gl.enable(gl.DEPTH_TEST);
@@ -630,10 +649,18 @@ export function createLiveCity(canvas) {
   gl.uniform2f(uniforms.Depth, (far + near) / (far - near), -2 * far * near / (far - near));
 
   function draw(model, terrain = false) {
-    gl.uniform1f(uniforms.Ground, Number(terrain));
-    gl.bindBuffer(gl.ARRAY_BUFFER, model.buffer);
-    for (const [index, size, offset] of attributes) gl.vertexAttribPointer(index, size, gl.FLOAT, false, vertexStride, offset);
+    if (Number(terrain) !== groundValue) { groundValue = Number(terrain); gl.uniform1f(uniforms.Ground, groundValue); }
+    if (vaoExt && model.vao) vaoExt.bindVertexArrayOES(model.vao);
+    else {
+      if (vaoExt) { model.vao = vaoExt.createVertexArrayOES(); vaoExt.bindVertexArrayOES(model.vao); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, model.buffer);
+      for (const [index, size, offset] of attributes) {
+        if (vaoExt) gl.enableVertexAttribArray(index);
+        gl.vertexAttribPointer(index, size, gl.FLOAT, false, vertexStride, offset);
+      }
+    }
     gl.drawArrays(gl.TRIANGLES, 0, model.count);
+    stats.draws += 1; stats.triangles += model.count / 3; stats[statGroup] += 1;
   }
 
   // Petits nuages de poussière derrière la voiture quand elle roule (décor seulement).
@@ -661,6 +688,7 @@ export function createLiveCity(canvas) {
     if (!puffs.length) return;
     gl.depthMask(false);
     gl.uniform2f(uniforms.Rotation, 1, 0);
+    statGroup = 'effects';
     for (const puff of puffs) {
       const age = (now - puff.t) / 650;
       gl.uniform3f(uniforms.Offset, puff.x + Math.sin(theta) * puff.side * 1.6 * age, puff.y - Math.cos(theta) * puff.side * 1.6 * age, .2 + age * 1.2);
@@ -686,7 +714,9 @@ export function createLiveCity(canvas) {
 
   return {
     facades, obstacles, npcLife,
-    setCommunityStage(stage){if(stage===communityLevel)return;communityLevel=stage;if(communityModel)gl.deleteBuffer(communityModel.buffer);const faces=createCommunityScenery(stage).flatMap(o=>o.faces);communityModel=faces.length?mesh(gl,faces):null;},
+    // Mesures de la dernière image (outil de mesure, sans effet sur le jeu).
+    get stats() { return { ...stats, triangles: Math.round(stats.triangles) }; },
+    setCommunityStage(stage){if(stage===communityLevel)return;communityLevel=stage;forget(communityModel);const faces=createCommunityScenery(stage).flatMap(o=>o.faces);communityModel=faces.length?mesh(gl,faces):null;},
     render(camera, car, color, premium, dusk, orders, trunk = 0, detail = 1, npcOptions = {}) {
       const glow = Math.max(0, Math.min(1, Number(dusk)));
       dusk = glow >= .5;
@@ -697,6 +727,7 @@ export function createLiveCity(canvas) {
         gl.generateMipmap(gl.TEXTURE_2D);
         decalUploaded = true;
       }
+      for (const key in stats) stats[key] = 0;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...[0.59, 0.72, 0.75].map((day, i) => day + ([0.73, 0.56, 0.45][i] - day) * glow), 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -721,19 +752,24 @@ export function createLiveCity(canvas) {
       const carOnScreen = camera.project({ x: car.x, y: car.y }, 3);
       gl.uniform4f(uniforms.CarScreen, carOnScreen.visible === false ? 0 : carOnScreen.x / width * 2 - 1,
         carOnScreen.visible === false ? -.6 : 1 - carOnScreen.y / height * 2, canvas.width, canvas.height);
+      statGroup = 'city';
       draw(ground, true);
+      statGroup = 'roads';
       if (camera.zoom > .42) {
         for (const road of roadModels) {
           if (nearStreet(camera, road)) draw(road.model);
         }
       }
+      statGroup = 'city';
       for(const block of city)if(camera.zoom<.4||visibleCityBlock(camera,block))draw(detail===0||camera.zoom<.4||Math.hypot(camera.focus.x-block.x,camera.focus.y-block.y)>220?block.coarse:block.model);
+      statGroup = 'details';
       for (const block of blocks) {
         if (camera.zoom>=.37&&Math.hypot(camera.focus.x-block.x,camera.focus.y-block.y)<(detail===0?170:detail===2?330:245))draw(block.model);
       }
       if(communityModel)draw(communityModel);
       draw(npcDressing);
       gl.uniform1f(uniforms.Fade, 0);
+      statGroup = 'npc';
       for(const actor of npcLife.frame(camera,car,orders,{...npcOptions,detail})){
         gl.uniform3f(uniforms.Offset,actor.x,actor.y,0);
         gl.uniform2f(uniforms.Rotation,Math.cos(actor.turn),Math.sin(actor.turn));
@@ -745,6 +781,7 @@ export function createLiveCity(canvas) {
       gl.uniform3f(uniforms.Offset, car.x, car.y, car.hop ?? 0);
       gl.uniform2f(uniforms.Rotation, Math.cos(theta), Math.sin(theta));
       gl.uniform1f(uniforms.Scale, carScaleAt(camera.zoom));
+      statGroup = 'effects';
       draw(carModel(color, premium, dusk, trunk));
       drawDust(car, theta, camera, detail, npcOptions.reduced);
     },

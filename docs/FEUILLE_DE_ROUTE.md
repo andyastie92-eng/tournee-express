@@ -28,11 +28,20 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
   - les connexions quotidiennes et les séries perdues sont vécues comme manipulatrices par une partie des joueurs ;
   - préférer un rituel agréable et facultatif.
 
+## Technique de fluidité (recherche du 20/12/2026, soir)
+- **MDN, bonnes pratiques WebGL :** regrouper les appels de dessin ; des VAO fixes évitent de redéclarer les attributs à chaque appel ; éviter `getError`/`readPixels` en production ; rendre dans un tampon plus petit sur mobile (déjà fait par la résolution automatique). Source : https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices
+- **Mesure du temps GPU :** `EXT_disjoint_timer_query` (WebGL 1) donne un temps GPU asynchrone, mais sa disponibilité est limitée selon les navigateurs. Source : https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query
+- **Instanciation :** `ANGLE_instanced_arrays` permettrait de dessiner tous les PNJ identiques en un appel ; inutile tant qu'ils restent à 1–6 appels par image. Source : https://webglfundamentals.org/webgl/lessons/webgl-instanced-drawing.html
+- **Asphalt 9 / Game Mode Android :** un mode Batterie à 30 img/s a réduit la consommation jusqu'à 70 % sur certains appareils (35 % de temps de jeu en plus en moyenne). Source : https://developer.android.com/stories/games/gameloft-gamemode
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
-- [ ] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ).
+- [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
 - [ ] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt.
 - [ ] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs).
+- [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
+- [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
+- [ ] Étudier `alpha: false` du contexte WebGL : MDN le signale comme potentiellement coûteux sur certaines plateformes ; mesurer avant de changer.
 
 ### Plaisir de jeu (« juice »)
 - [ ] Légère poussée de caméra (zoom de 2 à 3 %) et éclat doré à chaque livraison à l'heure ; plus fort pour une médaille.
@@ -59,6 +68,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 20/12/2026 (soir) : compteur d'images facultatif, temps par vue, VAO WebGL, routes regroupées par îlot (≈ 85 → ≈ 48 appels de dessin en vue rue).
 - 20/12/2026 :
   - relance « Client suivant » ;
   - toucher sur téléphone ;
