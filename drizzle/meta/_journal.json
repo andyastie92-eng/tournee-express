@@ -6,6 +6,7 @@
     { "idx": 1, "version": "6", "when": 1794735000000, "tag": "0001_local_journal_and_invites", "breakpoints": true },
     { "idx": 2, "version": "6", "when": 1794739322000, "tag": "0002_delivery_credit_rates", "breakpoints": true },
     { "idx": 3, "version": "6", "when": 1794830400000, "tag": "0003_lifetime_stats", "breakpoints": true },
-    {"idx": 4, "version": "6", "when": 1796450400000, "tag": "0004_living_community", "breakpoints": true}
+    {"idx": 4, "version": "6", "when": 1796450400000, "tag": "0004_living_community", "breakpoints": true},
+    {"idx": 5, "version": "6", "when": 1797811200000, "tag": "0005_hyperzod_coupons", "breakpoints": true}
   ]
 }

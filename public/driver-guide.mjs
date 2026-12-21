@@ -1,3 +1,4 @@
+import { remisesVisible } from './shop-link.mjs';
 import { DAILY_ORDER_LIMIT, ANDY_CREDIT_GOAL, couriers, teamTokensFor } from './progression.mjs';
 import { CREDITS_BY_REVIEW, FIRST_CODE_CREDITS, FOLLOWING_CODE_CREDITS } from './reward-rules.mjs';
 
@@ -46,13 +47,13 @@ export function initDriverGuide({ onTrain, onExit, onComplete, onPlay, onOrders 
       $('driver-guide-copy').textContent = 'Christian a reçu sa pizza. Voici ce que cette livraison rapporterait dans une vraie tournée.';
       addDetail(`+${number.format(delivery.points)} pièces`, 'Elles augmentent ton score et ton cumul. Une livraison rapide et les séries à l’heure rapportent davantage.');
       addDetail(`+${teamTokensFor(delivery.points)} jeton d’équipe`, 'Chaque tranche de 100 pièces gagnées dans la tournée rapporte un jeton pour personnaliser la voiture.');
-      addDetail(`+${CREDITS_BY_REVIEW[delivery.review.id]} crédits de remise · ${delivery.review.icon} ${delivery.review.label}`,
+      if (remisesVisible()) addDetail(`+${CREDITS_BY_REVIEW[delivery.review.id]} crédits de remise · ${delivery.review.icon} ${delivery.review.label}`,
         `À l’heure, +${CREDITS_BY_REVIEW.happy} crédits. Jusqu’à 5 secondes de retard, +${CREDITS_BY_REVIEW.neutral}. Au-delà, 0 crédit.`);
       $('driver-guide-next').textContent = 'Essayer une double livraison';
     } else if (step === 6) {
       $('driver-guide-copy').textContent = 'Tu viens de livrer deux clients avec un seul retrait. Tes prochaines livraisons feront grandir ton équipe.';
       addDetail('Restaurants et livreurs', `Camille se débloque après ${couriers[1].unlock} livraisons et Sam après ${couriers[2].unlock}. Les restaurants se débloquent aussi au fil des livraisons.`);
-      addDetail('Andy Premium', `Il se débloque à ${number.format(ANDY_CREDIT_GOAL)} crédits de remise cumulés et améliore les avis reçus, même avec un peu de retard.`);
+      addDetail('Andy Premium', `Il se débloque à ${number.format(ANDY_CREDIT_GOAL)} crédits${remisesVisible() ? ' de remise' : ''} cumulés et améliore les avis reçus, même avec un peu de retard.`);
       addDetail('Finitions et écussons', 'Équipe permet de choisir ton livreur et ta voiture. Cinq livraisons dans un quartier débloquent son écusson. Un habitué livre son petit mot après trois commandes.');
       addDetail('Un petit défi, si tu veux', 'Avant une tournée, choisis une envie dans Tournée : retrouver un habitué, découvrir deux secteurs ou livrer deux repas à l’heure. Les tampons sont décoratifs. Les petits mots des clients sont facultatifs.');
       addDetail('Ton carnet d’escales', 'Une livraison dans chacun des cinq coins du jeu révèle une carte souvenir décorative. Retrouve Mon carnet sur la carte ou dans Tournée. Les gains restent identiques.');
@@ -60,7 +61,7 @@ export function initDriverGuide({ onTrain, onExit, onComplete, onPlay, onOrders 
     } else if (step === 7) {
       $('driver-guide-copy').textContent = 'Tu peux suivre ce que tu gagnes et comparer tes résultats avec tes amis.';
       addDetail('Statistiques et classement', 'Retrouve ton cumul de pièces, tes livraisons et tes avis. Le ratio indique les pièces gagnées par livraison. Choisis un pseudo pour participer au classement.');
-      addDetail('Remises Speed Food', `La première remise de 1 € se débloque à ${number.format(FIRST_CODE_CREDITS)} crédits. Les suivantes à ${number.format(FOLLOWING_CODE_CREDITS)} crédits. Présente ton code à ton livreur Speed Food pour utiliser la remise.`);
+      if (remisesVisible()) addDetail('Remises Speed Food', `La première remise de 1 € se débloque à ${number.format(FIRST_CODE_CREDITS)} crédits. Les suivantes à ${number.format(FOLLOWING_CODE_CREDITS)} crédits. Présente ton code à ton livreur Speed Food pour utiliser la remise.`);
       addDetail('Médailles', 'Enchaîne 2, 4 ou 6 livraisons à l’heure pour décrocher le bronze, l’argent ou l’or.');
       $('driver-guide-feature').textContent = 'Ouvrir Statistiques';
     } else if (step === 8) {

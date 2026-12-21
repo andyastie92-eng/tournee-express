@@ -1183,3 +1183,15 @@ body.game-screen { display: grid; grid-template-rows: auto minmax(0, 1fr); heigh
 /* Compteur d'images (outil de mesure facultatif, réglages ou ?perf=1). */
 .perf-hud { position: absolute; z-index: 30; top: 108px; right: 10px; max-width: min(62%, 300px); padding: 3px 7px; border-radius: 8px; background: #102624d9; color: #e1efdf; font: 600 10px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; pointer-events: none; }
 .perf-hud[hidden] { display: none; }
+
+/* Remises : masquées tant que l'échange de crédits n'est pas ouvert (réglage serveur HYPERZOD_COUPONS). */
+[data-sans-remise] { display: none; }
+.remises-masquees [data-remise] { display: none !important; }
+.remises-masquees [data-sans-remise] { display: inline; }
+/* Retour vers le suivi de commande de la boutique. */
+.order-return { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: calc(6px + env(safe-area-inset-top)) 16px 6px; background: #ff7a2f; color: #1d1208; font: 800 15px/1.2 var(--heading, system-ui); text-decoration: none; }
+.order-return:focus-visible { outline: 3px solid #fff4df; outline-offset: -4px; }
+body.game-screen.has-order-return { grid-template-rows: auto auto minmax(0, 1fr); }
+body.has-order-return .topbar { padding-top: 0; }
+.reward-code-expiry { font-weight: 700; }
+.order-return[hidden] { display: none; }

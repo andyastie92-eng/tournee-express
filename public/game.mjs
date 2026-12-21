@@ -14,6 +14,7 @@ import { initJournal, initRegularsJournal } from './journal.mjs';
 import { recordRegularDelivery } from './regulars.mjs';
 import { BADGE_GOAL, MISSION_GOAL, neighborhoods, neighborhoodFor } from './neighborhoods.mjs';
 import { initRoundRecap } from './round-recap.mjs';
+import { initShopLink } from './shop-link.mjs';
 import { sceneEvent, calendarEvents, realLightLevel, realLightLabel } from './landes-calendar.mjs';
 import { initTourSound } from './tour-ambience.mjs';
 import { initDriverGuide } from './driver-guide.mjs';
@@ -2381,6 +2382,7 @@ getCarLogo().addEventListener('load', () => {
   const preview = $('andy-car-dialog');
   if (preview.open) setAndyCarAngle(preview.querySelector('[data-car-angle][aria-pressed="true"]').dataset.carAngle);
 });
+void initShopLink();
 initRewards(wallet => {
   if (wallet) {journal.updateDays(wallet.storyDays);humanHub.wallet(wallet);scenicJourney.wallet(wallet);tourPlay.wallet(wallet);}
   updateLocalMission();
