@@ -5,6 +5,6 @@
     "build": "node scripts/build.mjs && node scripts/verify-bundle.mjs",
     "verify:build": "node scripts/verify-bundle.mjs",
     "dev": "node scripts/preview.mjs",
-    "test": "node tests/regressions.mjs && node tests/npc-regressions.mjs && node tests/refresh-regressions.mjs && node tests/play-regressions.mjs && node tests/gateway-regressions.mjs && node tests/perf-meter-regressions.mjs"
+    "test": "node tests/regressions.mjs && node tests/npc-regressions.mjs && node tests/refresh-regressions.mjs && node tests/play-regressions.mjs && node tests/gateway-regressions.mjs && node tests/perf-meter-regressions.mjs && node tests/tap-target-regressions.mjs"
   }
 }

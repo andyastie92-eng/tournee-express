@@ -34,13 +34,18 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Instanciation :** `ANGLE_instanced_arrays` permettrait de dessiner tous les PNJ identiques en un appel ; inutile tant qu'ils restent à 1–6 appels par image. Source : https://webglfundamentals.org/webgl/lessons/webgl-instanced-drawing.html
 - **Asphalt 9 / Game Mode Android :** un mode Batterie à 30 img/s a réduit la consommation jusqu'à 70 % sur certains appareils (35 % de temps de jeu en plus en moyenne). Source : https://developer.android.com/stories/games/gameloft-gamemode
 
+## Cibles tactiles (recherche du 21/12/2026)
+- **Accessibilité Android :** cibles d'au moins 48 × 48 dp (environ 9 mm, quelle que soit la taille de l'écran), séparées d'au moins 8 dp ; la zone sensible peut dépasser le dessin de l'icône. Source : https://support.google.com/accessibility/android/answer/7101858
+- **Choisir la cible la plus proche :** quand le doigt tombe entre plusieurs petites cibles, on retient celle dont le centre est le plus proche, dans une portée limitée ; un toucher franc sur une icône visible n'est jamais détourné. Appliqué le 21/12 aux épingles de la carte.
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
-- [ ] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt.
+- [x] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt. *(21/12 : `public/tap-target.mjs`, portée 30 px au doigt, 22 px à la souris, marge au-delà des grandes épingles.)*
 - [ ] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs).
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
+- [ ] Épingles superposées : quand deux épingles affichées sont à moins de 8 dp l'une de l'autre, les écarter légèrement à l'écran (sans bouger le lieu sur la carte), pour respecter l'espacement recommandé par Android.
 - [ ] Étudier `alpha: false` du contexte WebGL : MDN le signale comme potentiellement coûteux sur certaines plateformes ; mesurer avant de changer.
 
 ### Plaisir de jeu (« juice »)
@@ -68,6 +73,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 21/12/2026 : visée tactile des épingles (la plus proche du doigt, portée élargie), sonde `tools/playtest/toucher.py`.
 - 20/12/2026 (soir) : compteur d'images facultatif, temps par vue, VAO WebGL, routes regroupées par îlot (≈ 85 → ≈ 48 appels de dessin en vue rue).
 - 20/12/2026 :
   - relance « Client suivant » ;

@@ -30,6 +30,7 @@ import { initStoryShare } from './story-share.mjs';
 import { createCargoDoor } from './cargo-door.mjs';
 import { carScaleAt } from './courier-car.mjs';
 import { mapDistricts, mapWaters } from './map-design.mjs';
+import { installNearestTap } from './tap-target.mjs';
 
 const STORAGE_KEY = PROGRESS_KEY;
 const progressStore = createProgressStore({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) }, reportSave);
@@ -678,6 +679,9 @@ function installMapGestures() {
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
+  // Après le filtre des gestes : un toucher à côté d'une épingle choisit la plus proche du doigt.
+  const coarsePointer = matchMedia('(pointer: coarse)');
+  installNearestTap(mapContent, { selector: '.restaurant-pin, .map-pin', coarse: () => coarsePointer.matches });
   mapContent.addEventListener('wheel', event => {
     event.preventDefault();
     const focus = zoomTarget < .15 ? hitGround(event.clientX, event.clientY) : undefined;
