@@ -38,11 +38,20 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Accessibilité Android :** cibles d'au moins 48 × 48 dp (environ 9 mm, quelle que soit la taille de l'écran), séparées d'au moins 8 dp ; la zone sensible peut dépasser le dessin de l'icône. Source : https://support.google.com/accessibility/android/answer/7101858
 - **Choisir la cible la plus proche :** quand le doigt tombe entre plusieurs petites cibles, on retient celle dont le centre est le plus proche, dans une portée limitée ; un toucher franc sur une icône visible n'est jamais détourné. Appliqué le 21/12 aux épingles de la carte.
 
+## Premier lancement (recherche du 22/12/2026)
+- **web.dev, `modulepreload` :** sans bundler, le navigateur ne découvre les imports d'un module qu'après l'avoir reçu (cascade) ; lister à plat toutes les dépendances transitives en `<link rel="modulepreload">` (les plus profondes d'abord) supprime la cascade, et le navigateur ne télécharge jamais deux fois le même module. Pris en charge par Chrome 66, Firefox 115, Safari 17. Source : https://web.dev/articles/modulepreload. Appliqué le 22/12.
+- **CrazyGames :** sous 100 ms c'est instantané, 1 s « ça va », vers 10 s l'attention décroche ; mesurer jusqu'au premier vrai moment de jeu, pas jusqu'à l'écran de chargement ; charger d'abord ce qu'il faut pour la première partie, le reste pendant. Source : https://docs.crazygames.com/resources/getting-to-the-first-frame/
+- **Poki :** chargement progressif (l'essentiel d'abord), éviter menus et écrans titres pour un nouveau joueur, garder le jeu le plus léger possible, écran de chargement engageant. Source : https://developers.poki.com/guide/easy-access
+- **Constaté le 22/12 :** les polices sont chargées par un `@import` en tête de `styles.css` (cascade HTML → CSS → CSS des polices → polices), et les fichiers sont servis en `no-cache` sans `ETag` : chaque visite retélécharge tout.
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
 - [x] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt. *(21/12 : `public/tap-target.mjs`, portée 30 px au doigt, 22 px à la souris, marge au-delà des grandes épingles.)*
-- [ ] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs).
+- [x] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs). *(22/12 : préchargement des 46 modules, jeu prêt en 1,3 s au lieu de 1,76 s à 150 ms de latence en HTTP/2 ; écran vivant et guide raccourci repris ci-dessous.)*
+- [ ] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel).
+- [ ] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API.
+- [ ] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide.
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
 - [ ] Épingles superposées : quand deux épingles affichées sont à moins de 8 dp l'une de l'autre, les écarter légèrement à l'écran (sans bouger le lieu sur la carte), pour respecter l'espacement recommandé par Android.
@@ -73,6 +82,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 22/12/2026 : préchargement des modules au premier lancement (−0,45 s en HTTP/2 à 150 ms de latence), sonde `tools/playtest/demarrage.py`.
 - 21/12/2026 : visée tactile des épingles (la plus proche du doigt, portée élargie), sonde `tools/playtest/toucher.py`.
 - 20/12/2026 (soir) : compteur d'images facultatif, temps par vue, VAO WebGL, routes regroupées par îlot (≈ 85 → ≈ 48 appels de dessin en vue rue).
 - 20/12/2026 :

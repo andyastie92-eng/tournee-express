@@ -10,6 +10,53 @@
   <script type="module" src="boot.mjs"></script>
   <script type="module" src="game.mjs?v=59"></script>
   <script type="module" src="stats.mjs?v=44"></script>
+  <!-- Préchargement de tous les modules : évite la cascade d'imports au premier lancement (liste vérifiée par tests/startup-regressions.mjs, régénérer avec node scripts/module-graph.mjs). -->
+  <link rel="modulepreload" href="car-logo.mjs">
+  <link rel="modulepreload" href="cargo-door.mjs">
+  <link rel="modulepreload" href="characters.mjs">
+  <link rel="modulepreload" href="cinematic-light.mjs">
+  <link rel="modulepreload" href="city-props.mjs">
+  <link rel="modulepreload" href="coast.mjs">
+  <link rel="modulepreload" href="face-math.mjs">
+  <link rel="modulepreload" href="game-screen.mjs">
+  <link rel="modulepreload" href="landes-calendar.mjs">
+  <link rel="modulepreload" href="landes-music.mjs">
+  <link rel="modulepreload" href="landes-scenery.mjs">
+  <link rel="modulepreload" href="living-world.mjs">
+  <link rel="modulepreload" href="local-stories.mjs">
+  <link rel="modulepreload" href="map-design.mjs">
+  <link rel="modulepreload" href="neighborhoods.mjs">
+  <link rel="modulepreload" href="progress-store.mjs">
+  <link rel="modulepreload" href="progression.mjs">
+  <link rel="modulepreload" href="regulars.mjs">
+  <link rel="modulepreload" href="render-budget.mjs">
+  <link rel="modulepreload" href="reward-rules.mjs">
+  <link rel="modulepreload" href="round-recap.mjs">
+  <link rel="modulepreload" href="scenery-motion.mjs">
+  <link rel="modulepreload" href="scenic-journey.mjs">
+  <link rel="modulepreload" href="street-materials.mjs">
+  <link rel="modulepreload" href="tap-target.mjs">
+  <link rel="modulepreload" href="courier-car.mjs">
+  <link rel="modulepreload" href="delivery-effects.mjs">
+  <link rel="modulepreload" href="driver-guide.mjs">
+  <link rel="modulepreload" href="game-settings.mjs">
+  <link rel="modulepreload" href="human-hub.mjs">
+  <link rel="modulepreload" href="landes-life.mjs">
+  <link rel="modulepreload" href="landes-roadside.mjs">
+  <link rel="modulepreload" href="map.mjs">
+  <link rel="modulepreload" href="npc-models.mjs">
+  <link rel="modulepreload" href="rewards.mjs">
+  <link rel="modulepreload" href="story-share.mjs">
+  <link rel="modulepreload" href="tour-ambience.mjs">
+  <link rel="modulepreload" href="tour-play.mjs">
+  <link rel="modulepreload" href="ambient-life.mjs">
+  <link rel="modulepreload" href="journal.mjs">
+  <link rel="modulepreload" href="map-3d.mjs">
+  <link rel="modulepreload" href="next-objective.mjs">
+  <link rel="modulepreload" href="npc-life.mjs">
+  <link rel="modulepreload" href="round.mjs">
+  <link rel="modulepreload" href="street-layout.mjs">
+  <link rel="modulepreload" href="map-live.mjs">
 </head>
 <body class="game-screen is-loading">
   <div id="game-loading" role="status"><span class="brand-symbol" aria-hidden="true">SF</span><strong>Les quartiers se réveillent</strong><p id="game-loading-message">Préparation de ta tournée dans les Landes…</p><a href="/">Recharger le jeu</a><noscript>Active JavaScript dans ton navigateur pour jouer.</noscript></div>
