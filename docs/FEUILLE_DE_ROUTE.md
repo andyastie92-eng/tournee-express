@@ -44,13 +44,19 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Poki :** chargement progressif (l'essentiel d'abord), éviter menus et écrans titres pour un nouveau joueur, garder le jeu le plus léger possible, écran de chargement engageant. Source : https://developers.poki.com/guide/easy-access
 - **Constaté le 22/12 :** les polices sont chargées par un `@import` en tête de `styles.css` (cascade HTML → CSS → CSS des polices → polices), et les fichiers sont servis en `no-cache` sans `ETag` : chaque visite retélécharge tout.
 
+## Polices et douceur (recherche du 23/12/2026)
+- **web.dev, bonnes pratiques des polices :** un `<link>` placé tôt dans le document, accompagné de `preconnect`, livre la feuille plus vite qu'un `@import` ; la connexion vers `fonts.gstatic.com` doit être en `crossorigin` (les polices passent par CORS). Source : https://web.dev/articles/font-best-practices. Appliqué le 23/12.
+- **Harry Roberts, « Speed Up Google Fonts » :** feuille chargée sans bloquer (`media="print"` puis `onload`) avec `preload` ; gain d'affichage mesuré en 3G, mais texte d'abord dans la police de secours. Essayé le 23/12 : −80 ms de plus seulement, au prix d'un saut de police sur l'écran de chargement ; non retenu. Source : https://raw.githubusercontent.com/csswizardry/csswizardry.github.com/refs/heads/master/_posts/2020-05-19-the-fastest-google-fonts.md
+- **Kitfox Games, « Designing for Coziness » :** un jeu douillet repose sur la sécurité, l'abondance et la douceur ; les mécaniques douillettes doivent être facultatives et plaisantes pour elles-mêmes, les récompenses extérieures (statut, progression) peuvent abîmer ce sentiment. Source : https://medium.com/kitfox-games/designing-for-coziness-d33d2519a59e
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
 - [x] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt. *(21/12 : `public/tap-target.mjs`, portée 30 px au doigt, 22 px à la souris, marge au-delà des grandes épingles.)*
 - [x] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs). *(22/12 : préchargement des 46 modules, jeu prêt en 1,3 s au lieu de 1,76 s à 150 ms de latence en HTTP/2 ; écran vivant et guide raccourci repris ci-dessous.)*
-- [ ] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel).
+- [x] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel). *(23/12 : premier affichage 1,03 → 0,68 s et polices prêtes 1,58 → 1,23 s à 150 ms de latence, mesuré avec un faux serveur de polices, `tools/playtest/polices.py`.)*
 - [ ] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API.
+- [ ] Deux ressources renvoient 404 pendant une tournée (constaté depuis le 21/12, aucune au chargement) : les identifier et les corriger.
 - [ ] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide.
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
@@ -74,6 +80,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Rendez-vous du jour : sur l'accueil, une phrase « Aujourd'hui à Biscarrosse… » qui annonce le défi du jour, l'histoire du jour et la météo.
 - [ ] Objet caché du jour : un petit détail landais (pomme de pin dorée, coquillage, airial fleuri) à repérer sur la carte. Il rapporte un tampon de carnet, jamais de pièces.
 - [ ] Habitués : un petit arc sur une semaine pour chaque habitué (une étape par visite, comme les voisins d'Animal Crossing), sans pénalité si on ne revient pas.
+- [ ] Tout ce qui est « en plus » (carnet, tampons, habitués, objet caché) reste facultatif et plaisant pour lui-même, jamais présenté comme un dû ou une progression à tenir (Kitfox Games, recherche du 23/12) : relire les textes de l'accueil dans cet esprit.
 - [ ] Mode photo : caméra libre au-dessus de la ville, cadre carte postale Speed Food, à partir de la carte postale existante.
 
 ### Unicité landaise
@@ -82,6 +89,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 23/12/2026 : polices découvertes dès la page (preconnect + lien au lieu de l'`@import`), premier affichage −0,35 s à 150 ms de latence, sondes `tools/playtest/polices.py` et `faux-polices.mjs`.
 - 22/12/2026 : préchargement des modules au premier lancement (−0,45 s en HTTP/2 à 150 ms de latence), sonde `tools/playtest/demarrage.py`.
 - 21/12/2026 : visée tactile des épingles (la plus proche du doigt, portée élargie), sonde `tools/playtest/toucher.py`.
 - 20/12/2026 (soir) : compteur d'images facultatif, temps par vue, VAO WebGL, routes regroupées par îlot (≈ 85 → ≈ 48 appels de dessin en vue rue).
