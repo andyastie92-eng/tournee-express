@@ -9,7 +9,23 @@ const assetTypes = {
   '.webp': 'image/webp',
 };
 
+// Validateur de chaque fichier servi (empreinte SHA-256 du contenu), calculé une fois.
+// Le navigateur revalide (Cache-Control: no-cache) et reçoit un 304 sans corps si rien n'a changé.
+export async function assetTag(bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return `"${Array.from(digest.subarray(0, 12), byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+}
+
+// Comparaison faible (RFC 9110, 13.1.2) : W/"x" et "x" désignent le même contenu.
+export function tagMatches(header, tag) {
+  if (!header) return false;
+  if (header.trim() === '*') return true;
+  const bare = value => value.trim().replace(/^W\//, '');
+  return header.split(',').some(value => bare(value) === bare(tag));
+}
+
 export function createApp(assets) {
+  const served = new Map();
   return {
     async fetch(request, env) {
       const path = new URL(request.url).pathname;
@@ -38,15 +54,26 @@ export function createApp(assets) {
       if (asset === undefined) return new Response('Page introuvable.', { status: 404 });
       if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
       const contentType = assetTypes[path.slice(path.lastIndexOf('.'))] ?? assetTypes['.html'];
-      const body = request.method === 'HEAD' ? null :
-        typeof asset === 'string' ? asset : Uint8Array.from(atob(asset.base64), char => char.charCodeAt(0));
-      return new Response(body, {
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'no-cache',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
+      const key = path === '/' ? '/index.html' : path;
+      if (!served.has(key)) {
+        const bytes = typeof asset === 'string' ? new TextEncoder().encode(asset) :
+          Uint8Array.from(atob(asset.base64), char => char.charCodeAt(0));
+        served.set(key, assetTag(bytes).then(etag => ({ bytes, etag })));
+      }
+      const { bytes, etag } = await served.get(key);
+      const headers = {
+        'Content-Type': contentType,
+        'Cache-Control': 'no-cache',
+        'ETag': etag,
+        'X-Content-Type-Options': 'nosniff',
+      };
+      if (tagMatches(request.headers.get('If-None-Match'), etag)) {
+        delete headers['Content-Type'];
+        return new Response(null, { status: 304, headers });
+      }
+      // Copie pour les images : un même tampon n'est jamais confié à deux réponses.
+      const body = request.method === 'HEAD' ? null : typeof asset === 'string' ? asset : bytes.slice();
+      return new Response(body, { headers });
     },
   };
 }
