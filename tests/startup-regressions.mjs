@@ -33,4 +33,9 @@ const preStatic = html.indexOf('<link rel="preconnect" href="https://fonts.gstat
 assert.ok(preApi > 0 && preStatic > 0 && Math.max(preApi, preStatic) < fontSheet, 'Preconnect (gstatic en crossorigin) avant la feuille des polices.');
 assert.ok(fontSheet < html.indexOf('href="styles.css?v=59"'), 'Polices déclarées avant styles.css, comme avec l\'ancien @import.');
 assert.match(html, /<script type="module" src="game\.mjs\?v=59"><\/script>/);
-console.log('Premier lancement : préchargement des modules et polices OK');
+// Icône d'onglet intégrée à la page : sans elle, le navigateur demande /favicon.ico (404 au chargement et au départ de la tournée).
+const icons = [...html.matchAll(/<link rel="icon" href="([^"]+)">/g)].map(match => match[1]);
+assert.equal(icons.length, 1, 'Une icône d\'onglet déclarée dans index.html.');
+assert.ok(icons[0].startsWith('data:image/svg+xml,') && icons[0].includes('%23ff895a'), 'Icône SVG intégrée (aucune requête), orange Speed Food.');
+assert.ok(html.indexOf('rel="icon"') < html.indexOf('</head>'), 'Icône dans <head>.');
+console.log('Premier lancement : préchargement des modules, polices et icône OK');

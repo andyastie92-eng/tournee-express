@@ -2,6 +2,21 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 25/12/2026 — plus aucune erreur 404 pendant une tournée
+- **Pour le joueur :** l'onglet du navigateur affiche maintenant le petit symbole « SF » orange de Speed Food (le même que dans l'en-tête du jeu) au lieu d'une icône vide, et le jeu ne fait plus de requête inutile qui échouait. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les deux 404 vus depuis le 21/12 étaient tous deux `/favicon.ico` : faute d'icône déclarée, le navigateur la demande à la racine, une fois au chargement (1,5 s) puis une seconde fois au départ de la tournée (≈ 16 s). Identifiées avec le journal de la console de Chrome (protocole de débogage), car l'événement `response` de Playwright ne les montrait pas.
+- **Comment :**
+  - `index.html` : `<link rel="icon">` avec un SVG intégré (`data:`), carré arrondi `#ff895a` et lettres « SF » `#22160f`, comme `.brand-symbol` : aucun fichier ni requête en plus, et rien à changer au chargeur de `public/` ni à la version de test (l'injection après `<title>` reste valable) ;
+  - `tests/startup-regressions.mjs` vérifie une seule icône déclarée, en SVG intégré et orange Speed Food, dans `<head>`.
+- **Ce qui a été testé :**
+  - sonde de la console (`404.py`, non versionnée) sur une tournée de deux livraisons : avant 2 × `favicon.ico` 404 ; après aucune réponse en erreur, sur ordinateur (1280×800) et téléphone tactile (390×760). Seule reste la feuille Google Fonts, bloquée par le réseau de l'environnement de test ;
+  - rendu de l'icône à 16, 32 et 64 px sur fond clair et sombre : lettres agrandies (34/64) pour rester lisibles en 16 px ;
+  - `npm test` (11 séries) et `npm run build` réussis ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur et téléphone tactile, sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU (rendu logiciel, indicatif), comme le 24/12.
+- **Constaté, non traité :** 4 avertissements « GPU stall due to ReadPixels » à l'ouverture de la ville 3D (envoi unique des textures dessinées en 2D), aucun pendant la conduite : ajouté à la feuille de route avec la piste `willReadFrequently`.
+- **À vérifier sur un vrai téléphone :** l'onglet (ou l'écran des onglets) montre l'icône orange « SF » ; dans les outils du navigateur, plus de ligne `favicon.ico` en rouge.
+
 ## 24/12/2026 — visites suivantes : ne plus tout retélécharger (ETag)
 - **Pour le joueur :** quand on revient sur le jeu (deuxième partie de la journée, lendemain), le navigateur ne retélécharge plus les ≈ 940 Ko de modules, images et styles : il demande « est-ce que ça a changé ? » et le serveur répond « non » (304). Le jeu est prêt environ 0,2 s plus tôt à 150 ms de latence, et c'est surtout beaucoup moins de données mobiles. Après une mise à jour du jeu, les fichiers modifiés sont bien renvoyés. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Pourquoi :** les fichiers étaient servis en `Cache-Control: no-cache` sans validateur : le navigateur devait revalider à chaque visite mais n'avait rien pour le faire, donc il retéléchargeait tout.
