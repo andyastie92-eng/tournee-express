@@ -55,6 +55,11 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Cloudflare, en-têtes ETag :** la compression peut transformer un ETag fort en `W/"…"` ; un ETag sans guillemets est supprimé. D'où la comparaison faible et des guillemets obligatoires. Source : https://developers.cloudflare.com/cache/reference/etag-headers/
 - **Piste suivante :** noms de fichiers à empreinte + `max-age` d'un an supprimeraient même les 57 allers-retours de revalidation ; demande de changer les imports et le préchargement : à peser plus tard.
 
+## Requêtes inutiles et douceur de fin de journée (recherche du 25/12/2026)
+- **OpenReplay, « Fix 404 favicon.ico » :** sans `<link rel="icon">`, le navigateur demande `/favicon.ico` à la racine (WHATWG) ; robots, aperçus de liens et lecteurs RSS l'ignorent et demandent quand même `/favicon.ico`. Source : https://blog.openreplay.com/fix-404-favicon-ico-error/. Constaté le 25/12 : les deux 404 d'une tournée étaient `/favicon.ico` (au chargement, puis au départ de la tournée) ; icône SVG intégrée à la page.
+- **Chromium graphics-dev, « GLES2::ReadPixels stalling » :** une relecture GPU vient de `getImageData`, `toDataURL`, `toBlob` ou d'un `drawImage` depuis un canevas accéléré ; l'option `getContext('2d', { willReadFrequently: true })` garde le canevas côté processeur ; avec le rendu logiciel la relecture est plus lente qu'avec un vrai GPU. Source : https://groups.google.com/a/chromium.org/g/graphics-dev/c/Q_29VVa-Vfc. Constaté le 25/12 : 4 messages « GPU stall due to ReadPixels » à l'ouverture de la ville 3D (envoi des textures dessinées en 2D), aucun pendant la conduite.
+- **Cozy Grove (Vice, 2021) :** après une vingtaine de minutes, le jeu dit qu'on peut s'arrêter et revenir demain, sans l'imposer ; le développeur parle de rythmer le récit plutôt que de limiter le joueur, pour laisser le sentiment d'avoir accompli quelque chose et d'avoir quelque chose à attendre. Source : https://www.vice.com/en/article/bvx9vw/cozy-grove-is-ok-telling-players-to-log-off-its-delightful
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
@@ -62,12 +67,14 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [x] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs). *(22/12 : préchargement des 46 modules, jeu prêt en 1,3 s au lieu de 1,76 s à 150 ms de latence en HTTP/2 ; écran vivant et guide raccourci repris ci-dessous.)*
 - [x] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel). *(23/12 : premier affichage 1,03 → 0,68 s et polices prêtes 1,58 → 1,23 s à 150 ms de latence, mesuré avec un faux serveur de polices, `tools/playtest/polices.py`.)*
 - [x] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API. *(24/12 : 940 Ko → 11 Ko reçus à la visite suivante, jeu prêt ≈ 1,99 → 1,78 s à 150 ms de latence ; API inchangée.)*
-- [ ] Deux ressources renvoient 404 pendant une tournée (constaté depuis le 21/12, aucune au chargement) : les identifier et les corriger.
+- [x] Deux ressources renvoient 404 pendant une tournée (constaté depuis le 21/12, aucune au chargement) : les identifier et les corriger. *(25/12 : c'était `/favicon.ico` deux fois ; icône « SF » orange intégrée en SVG dans `index.html`, plus aucune réponse en erreur sur une tournée.)*
 - [ ] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide.
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
 - [ ] Épingles superposées : quand deux épingles affichées sont à moins de 8 dp l'une de l'autre, les écarter légèrement à l'écran (sans bouger le lieu sur la carte), pour respecter l'espacement recommandé par Android.
 - [ ] Adresses à empreinte (`game.mjs?v=…` ou nom haché) et `max-age` long pour éviter même la revalidation ; à faire seulement si le préchargement et les imports restent simples à générer.
+- [ ] Ouverture de la ville 3D : mesurer le coût des 4 envois de textures dessinées en 2D (« GPU stall due to ReadPixels » vu le 25/12) et essayer `willReadFrequently: true` sur ces canevas temporaires ; ne garder que si le premier affichage 3D est plus rapide sur un vrai GPU.
+- [ ] Servir aussi un vrai `/favicon.ico` (ou une redirection vers une icône) pour les aperçus de liens et robots qui ignorent la balise de la page ; seulement si un fichier dans `public/` reste simple pour le chargeur.
 - [ ] Étudier `alpha: false` du contexte WebGL : MDN le signale comme potentiellement coûteux sur certaines plateformes ; mesurer avant de changer.
 
 ### Plaisir de jeu (« juice »)
@@ -88,6 +95,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Objet caché du jour : un petit détail landais (pomme de pin dorée, coquillage, airial fleuri) à repérer sur la carte. Il rapporte un tampon de carnet, jamais de pièces.
 - [ ] Habitués : un petit arc sur une semaine pour chaque habitué (une étape par visite, comme les voisins d'Animal Crossing), sans pénalité si on ne revient pas.
 - [ ] Tout ce qui est « en plus » (carnet, tampons, habitués, objet caché) reste facultatif et plaisant pour lui-même, jamais présenté comme un dû ou une progression à tenir (Kitfox Games, recherche du 23/12) : relire les textes de l'accueil dans cet esprit.
+- [ ] Fin de journée douce, à la Cozy Grove : quand les 12 livraisons du jour sont faites, une phrase chaleureuse (« Belle tournée, les Landes se reposent : à demain si le cœur t'en dit ») au lieu d'un simple écran bloqué, sans compte à rebours ni rappel.
 - [ ] Mode photo : caméra libre au-dessus de la ville, cadre carte postale Speed Food, à partir de la carte postale existante.
 
 ### Unicité landaise
@@ -96,6 +104,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 25/12/2026 : plus aucun 404 pendant une tournée (icône d'onglet SVG intégrée, `/favicon.ico` n'est plus demandé), test dans `tests/startup-regressions.mjs`.
 - 24/12/2026 : ETag et réponses 304 sur les fichiers du jeu (visite suivante : 940 Ko → 11 Ko), sonde `tools/playtest/retour.py`.
 - 23/12/2026 : polices découvertes dès la page (preconnect + lien au lieu de l'`@import`), premier affichage −0,35 s à 150 ms de latence, sondes `tools/playtest/polices.py` et `faux-polices.mjs`.
 - 22/12/2026 : préchargement des modules au premier lancement (−0,45 s en HTTP/2 à 150 ms de latence), sonde `tools/playtest/demarrage.py`.
