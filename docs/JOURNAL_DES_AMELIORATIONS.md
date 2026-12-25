@@ -2,6 +2,29 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 24/12/2026 — visites suivantes : ne plus tout retélécharger (ETag)
+- **Pour le joueur :** quand on revient sur le jeu (deuxième partie de la journée, lendemain), le navigateur ne retélécharge plus les ≈ 940 Ko de modules, images et styles : il demande « est-ce que ça a changé ? » et le serveur répond « non » (304). Le jeu est prêt environ 0,2 s plus tôt à 150 ms de latence, et c'est surtout beaucoup moins de données mobiles. Après une mise à jour du jeu, les fichiers modifiés sont bien renvoyés. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les fichiers étaient servis en `Cache-Control: no-cache` sans validateur : le navigateur devait revalider à chaque visite mais n'avait rien pour le faire, donc il retéléchargeait tout.
+- **Comment :**
+  - `worker/app.mjs` : chaque fichier de `public/` reçoit un `ETag` fort (24 caractères de l'empreinte SHA-256 du contenu), calculé une seule fois par fichier ; le contenu décodé est gardé en mémoire (les images ne sont plus décodées du base64 à chaque demande) ; un `If-None-Match` correspondant (comparaison faible, liste, `*`) renvoie 304 sans corps avec `ETag` et `Cache-Control` ; `no-cache` est conservé ;
+  - rien ne change pour `/api/*` (stats, crédits, communauté), les 404 et les 405 ; les crédits en attente et l'idempotence ne sont pas concernés ;
+  - nouveau test `tests/cache-regressions.mjs` (ajouté à `npm test`) : ETag stable et distinct par fichier, 304 pour l'ETag exact, sa forme faible `W/`, une liste et `*`, 200 si la version a changé, HEAD, contenu identique à chaque demande, API sans ETag. Le test échoue bien sur l'ancien code.
+- **Ce qui a été mesuré (`tools/playtest/retour.py`, nouvelle sonde, Chrome, latence 150 ms, 9 Mbit/s, médianes de 5 essais, serveur d'aperçu) :**
+  - ordinateur 1280×800 : visite suivante 938 Ko → 11 Ko reçus, jeu prêt 1 972 → 1 777 ms ;
+  - téléphone 390×760 : 938 Ko → 11 Ko, jeu prêt 2 008 → 1 780 ms ;
+  - première visite inchangée (≈ 2,05 s) ;
+  - piège noté dans la sonde : `page.route` (utilisé ailleurs pour couper les polices) désactive le cache HTTP de Playwright ; ici les polices sont coupées autrement ;
+  - capture de la réouverture sur téléphone à 1,85 s : même écran avant/après, les pièces cumulées sont déjà affichées après.
+- **Tests :**
+  - `npm test` (11 séries) et `npm run build` réussis ; le bundle construit répond bien 304 ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU avant et 0,6 ms après (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone / en production :**
+  - rouvrir le jeu deux fois de suite en 4G : la deuxième ouverture doit être plus rapide ; dans les outils du navigateur, les fichiers doivent apparaître en 304 ;
+  - vérifier que l'hébergement de production garde l'en-tête `ETag` (certains intermédiaires le passent en `W/"…"`, ce que le serveur accepte) ;
+  - après la prochaine mise à jour, vérifier que les fichiers changés sont bien rechargés.
+- **Constaté, non traité :** les deux 404 pendant une tournée sont toujours là (prochaine ligne de la feuille de route).
+
 ## 23/12/2026 — polices découvertes dès la page
 - **Pour le joueur :** à l'ouverture, l'écran « Les quartiers se réveillent » apparaît plus tôt (environ 0,35 s à 150 ms de latence) et directement dans les bonnes polices Speed Food, au lieu de s'afficher d'abord avec une police de secours puis de changer d'aspect. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Pourquoi :** les polices étaient appelées par un `@import` en tête de `styles.css`. Le navigateur devait recevoir la page, puis `styles.css`, puis ouvrir une connexion vers Google Fonts, puis recevoir la feuille des polices, puis ouvrir une autre connexion pour les fichiers : une cascade qui bloquait aussi le premier affichage.

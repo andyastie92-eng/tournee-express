@@ -49,18 +49,25 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Harry Roberts, « Speed Up Google Fonts » :** feuille chargée sans bloquer (`media="print"` puis `onload`) avec `preload` ; gain d'affichage mesuré en 3G, mais texte d'abord dans la police de secours. Essayé le 23/12 : −80 ms de plus seulement, au prix d'un saut de police sur l'écran de chargement ; non retenu. Source : https://raw.githubusercontent.com/csswizardry/csswizardry.github.com/refs/heads/master/_posts/2020-05-19-the-fastest-google-fonts.md
 - **Kitfox Games, « Designing for Coziness » :** un jeu douillet repose sur la sécurité, l'abondance et la douceur ; les mécaniques douillettes doivent être facultatives et plaisantes pour elles-mêmes, les récompenses extérieures (statut, progression) peuvent abîmer ce sentiment. Source : https://medium.com/kitfox-games/designing-for-coziness-d33d2519a59e
 
+## Visites suivantes (recherche du 24/12/2026)
+- **web.dev, « HTTP Cache » :** `Cache-Control: no-cache` oblige le navigateur à revalider à chaque utilisation ; avec un `ETag`, le serveur répond 304 (« garde ce que tu as ») sans renvoyer le fichier. Pour des adresses versionnées (empreinte dans le nom), `max-age=31536000` évite même la question. Source : https://web.dev/http-cache/. ETag appliqué le 24/12.
+- **MDN, `If-None-Match` :** comparaison faible (`W/"x"` vaut `"x"`) ; un 304 reprend `Cache-Control`, `ETag`, `Vary`… qu'aurait portés le 200. Source : https://developer.mozilla.org/docs/Web/HTTP/Headers/If-None-Match
+- **Cloudflare, en-têtes ETag :** la compression peut transformer un ETag fort en `W/"…"` ; un ETag sans guillemets est supprimé. D'où la comparaison faible et des guillemets obligatoires. Source : https://developers.cloudflare.com/cache/reference/etag-headers/
+- **Piste suivante :** noms de fichiers à empreinte + `max-age` d'un an supprimeraient même les 57 allers-retours de revalidation ; demande de changer les imports et le préchargement : à peser plus tard.
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
 - [x] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt. *(21/12 : `public/tap-target.mjs`, portée 30 px au doigt, 22 px à la souris, marge au-delà des grandes épingles.)*
 - [x] Premier lancement : réduire le temps avant la première action utile (préchargement, écran de chargement vivant, guide raccourci si déjà joué ailleurs). *(22/12 : préchargement des 46 modules, jeu prêt en 1,3 s au lieu de 1,76 s à 150 ms de latence en HTTP/2 ; écran vivant et guide raccourci repris ci-dessous.)*
 - [x] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel). *(23/12 : premier affichage 1,03 → 0,68 s et polices prêtes 1,58 → 1,23 s à 150 ms de latence, mesuré avec un faux serveur de polices, `tools/playtest/polices.py`.)*
-- [ ] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API.
+- [x] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API. *(24/12 : 940 Ko → 11 Ko reçus à la visite suivante, jeu prêt ≈ 1,99 → 1,78 s à 150 ms de latence ; API inchangée.)*
 - [ ] Deux ressources renvoient 404 pendant une tournée (constaté depuis le 21/12, aucune au chargement) : les identifier et les corriger.
 - [ ] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide.
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
 - [ ] Épingles superposées : quand deux épingles affichées sont à moins de 8 dp l'une de l'autre, les écarter légèrement à l'écran (sans bouger le lieu sur la carte), pour respecter l'espacement recommandé par Android.
+- [ ] Adresses à empreinte (`game.mjs?v=…` ou nom haché) et `max-age` long pour éviter même la revalidation ; à faire seulement si le préchargement et les imports restent simples à générer.
 - [ ] Étudier `alpha: false` du contexte WebGL : MDN le signale comme potentiellement coûteux sur certaines plateformes ; mesurer avant de changer.
 
 ### Plaisir de jeu (« juice »)
@@ -89,6 +96,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 24/12/2026 : ETag et réponses 304 sur les fichiers du jeu (visite suivante : 940 Ko → 11 Ko), sonde `tools/playtest/retour.py`.
 - 23/12/2026 : polices découvertes dès la page (preconnect + lien au lieu de l'`@import`), premier affichage −0,35 s à 150 ms de latence, sondes `tools/playtest/polices.py` et `faux-polices.mjs`.
 - 22/12/2026 : préchargement des modules au premier lancement (−0,45 s en HTTP/2 à 150 ms de latence), sonde `tools/playtest/demarrage.py`.
 - 21/12/2026 : visée tactile des épingles (la plus proche du doigt, portée élargie), sonde `tools/playtest/toucher.py`.
