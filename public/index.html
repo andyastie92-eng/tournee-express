@@ -6,10 +6,63 @@
   <meta name="theme-color" content="#0c151c">
   <meta name="description" content="Livre à Biscarrosse et Parentis, découvre les histoires du coin et gagne des remises Speed Food.">
   <title>Tournée Express</title>
+  <!-- Icône d'onglet intégrée (symbole SF de l'en-tête) : évite la requête /favicon.ico qui répondait 404. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff895a'/%3E%3Ctext x='32' y='44.5' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='34' letter-spacing='-1' fill='%2322160f'%3ESF%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;family=DM+Sans:wght@400..800&amp;family=IBM+Plex+Mono:wght@500;600;700&amp;display=swap">
   <link rel="stylesheet" href="styles.css?v=59">
   <script type="module" src="boot.mjs"></script>
   <script type="module" src="game.mjs?v=59"></script>
   <script type="module" src="stats.mjs?v=44"></script>
+  <!-- Préchargement de tous les modules : évite la cascade d'imports au premier lancement (liste vérifiée par tests/startup-regressions.mjs, régénérer avec node scripts/module-graph.mjs). -->
+  <link rel="modulepreload" href="car-logo.mjs">
+  <link rel="modulepreload" href="cargo-door.mjs">
+  <link rel="modulepreload" href="characters.mjs">
+  <link rel="modulepreload" href="cinematic-light.mjs">
+  <link rel="modulepreload" href="city-props.mjs">
+  <link rel="modulepreload" href="coast.mjs">
+  <link rel="modulepreload" href="face-math.mjs">
+  <link rel="modulepreload" href="game-screen.mjs">
+  <link rel="modulepreload" href="landes-calendar.mjs">
+  <link rel="modulepreload" href="landes-music.mjs">
+  <link rel="modulepreload" href="landes-scenery.mjs">
+  <link rel="modulepreload" href="living-world.mjs">
+  <link rel="modulepreload" href="local-stories.mjs">
+  <link rel="modulepreload" href="map-design.mjs">
+  <link rel="modulepreload" href="neighborhoods.mjs">
+  <link rel="modulepreload" href="progress-store.mjs">
+  <link rel="modulepreload" href="progression.mjs">
+  <link rel="modulepreload" href="regulars.mjs">
+  <link rel="modulepreload" href="render-budget.mjs">
+  <link rel="modulepreload" href="reward-rules.mjs">
+  <link rel="modulepreload" href="round-recap.mjs">
+  <link rel="modulepreload" href="scenery-motion.mjs">
+  <link rel="modulepreload" href="scenic-journey.mjs">
+  <link rel="modulepreload" href="shop-link.mjs">
+  <link rel="modulepreload" href="street-materials.mjs">
+  <link rel="modulepreload" href="tap-target.mjs">
+  <link rel="modulepreload" href="courier-car.mjs">
+  <link rel="modulepreload" href="delivery-effects.mjs">
+  <link rel="modulepreload" href="driver-guide.mjs">
+  <link rel="modulepreload" href="game-settings.mjs">
+  <link rel="modulepreload" href="human-hub.mjs">
+  <link rel="modulepreload" href="landes-life.mjs">
+  <link rel="modulepreload" href="landes-roadside.mjs">
+  <link rel="modulepreload" href="map.mjs">
+  <link rel="modulepreload" href="npc-models.mjs">
+  <link rel="modulepreload" href="rewards.mjs">
+  <link rel="modulepreload" href="story-share.mjs">
+  <link rel="modulepreload" href="tour-ambience.mjs">
+  <link rel="modulepreload" href="tour-play.mjs">
+  <link rel="modulepreload" href="ambient-life.mjs">
+  <link rel="modulepreload" href="journal.mjs">
+  <link rel="modulepreload" href="map-3d.mjs">
+  <link rel="modulepreload" href="next-objective.mjs">
+  <link rel="modulepreload" href="npc-life.mjs">
+  <link rel="modulepreload" href="round.mjs">
+  <link rel="modulepreload" href="street-layout.mjs">
+  <link rel="modulepreload" href="map-live.mjs">
 </head>
 <body class="game-screen is-loading">
   <a id="order-return" class="order-return" hidden>← Revenir à mon suivi de commande</a>

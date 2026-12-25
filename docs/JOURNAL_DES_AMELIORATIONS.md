@@ -2,6 +2,90 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 25/12/2026 — plus aucune erreur 404 pendant une tournée
+- **Pour le joueur :** l'onglet du navigateur affiche maintenant le petit symbole « SF » orange de Speed Food (le même que dans l'en-tête du jeu) au lieu d'une icône vide, et le jeu ne fait plus de requête inutile qui échouait. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les deux 404 vus depuis le 21/12 étaient tous deux `/favicon.ico` : faute d'icône déclarée, le navigateur la demande à la racine, une fois au chargement (1,5 s) puis une seconde fois au départ de la tournée (≈ 16 s). Identifiées avec le journal de la console de Chrome (protocole de débogage), car l'événement `response` de Playwright ne les montrait pas.
+- **Comment :**
+  - `index.html` : `<link rel="icon">` avec un SVG intégré (`data:`), carré arrondi `#ff895a` et lettres « SF » `#22160f`, comme `.brand-symbol` : aucun fichier ni requête en plus, et rien à changer au chargeur de `public/` ni à la version de test (l'injection après `<title>` reste valable) ;
+  - `tests/startup-regressions.mjs` vérifie une seule icône déclarée, en SVG intégré et orange Speed Food, dans `<head>`.
+- **Ce qui a été testé :**
+  - sonde de la console (`404.py`, non versionnée) sur une tournée de deux livraisons : avant 2 × `favicon.ico` 404 ; après aucune réponse en erreur, sur ordinateur (1280×800) et téléphone tactile (390×760). Seule reste la feuille Google Fonts, bloquée par le réseau de l'environnement de test ;
+  - rendu de l'icône à 16, 32 et 64 px sur fond clair et sombre : lettres agrandies (34/64) pour rester lisibles en 16 px ;
+  - `npm test` (11 séries) et `npm run build` réussis ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur et téléphone tactile, sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU (rendu logiciel, indicatif), comme le 24/12.
+- **Constaté, non traité :** 4 avertissements « GPU stall due to ReadPixels » à l'ouverture de la ville 3D (envoi unique des textures dessinées en 2D), aucun pendant la conduite : ajouté à la feuille de route avec la piste `willReadFrequently`.
+- **À vérifier sur un vrai téléphone :** l'onglet (ou l'écran des onglets) montre l'icône orange « SF » ; dans les outils du navigateur, plus de ligne `favicon.ico` en rouge.
+
+## 24/12/2026 — visites suivantes : ne plus tout retélécharger (ETag)
+- **Pour le joueur :** quand on revient sur le jeu (deuxième partie de la journée, lendemain), le navigateur ne retélécharge plus les ≈ 940 Ko de modules, images et styles : il demande « est-ce que ça a changé ? » et le serveur répond « non » (304). Le jeu est prêt environ 0,2 s plus tôt à 150 ms de latence, et c'est surtout beaucoup moins de données mobiles. Après une mise à jour du jeu, les fichiers modifiés sont bien renvoyés. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les fichiers étaient servis en `Cache-Control: no-cache` sans validateur : le navigateur devait revalider à chaque visite mais n'avait rien pour le faire, donc il retéléchargeait tout.
+- **Comment :**
+  - `worker/app.mjs` : chaque fichier de `public/` reçoit un `ETag` fort (24 caractères de l'empreinte SHA-256 du contenu), calculé une seule fois par fichier ; le contenu décodé est gardé en mémoire (les images ne sont plus décodées du base64 à chaque demande) ; un `If-None-Match` correspondant (comparaison faible, liste, `*`) renvoie 304 sans corps avec `ETag` et `Cache-Control` ; `no-cache` est conservé ;
+  - rien ne change pour `/api/*` (stats, crédits, communauté), les 404 et les 405 ; les crédits en attente et l'idempotence ne sont pas concernés ;
+  - nouveau test `tests/cache-regressions.mjs` (ajouté à `npm test`) : ETag stable et distinct par fichier, 304 pour l'ETag exact, sa forme faible `W/`, une liste et `*`, 200 si la version a changé, HEAD, contenu identique à chaque demande, API sans ETag. Le test échoue bien sur l'ancien code.
+- **Ce qui a été mesuré (`tools/playtest/retour.py`, nouvelle sonde, Chrome, latence 150 ms, 9 Mbit/s, médianes de 5 essais, serveur d'aperçu) :**
+  - ordinateur 1280×800 : visite suivante 938 Ko → 11 Ko reçus, jeu prêt 1 972 → 1 777 ms ;
+  - téléphone 390×760 : 938 Ko → 11 Ko, jeu prêt 2 008 → 1 780 ms ;
+  - première visite inchangée (≈ 2,05 s) ;
+  - piège noté dans la sonde : `page.route` (utilisé ailleurs pour couper les polices) désactive le cache HTTP de Playwright ; ici les polices sont coupées autrement ;
+  - capture de la réouverture sur téléphone à 1,85 s : même écran avant/après, les pièces cumulées sont déjà affichées après.
+- **Tests :**
+  - `npm test` (11 séries) et `npm run build` réussis ; le bundle construit répond bien 304 ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU avant et 0,6 ms après (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone / en production :**
+  - rouvrir le jeu deux fois de suite en 4G : la deuxième ouverture doit être plus rapide ; dans les outils du navigateur, les fichiers doivent apparaître en 304 ;
+  - vérifier que l'hébergement de production garde l'en-tête `ETag` (certains intermédiaires le passent en `W/"…"`, ce que le serveur accepte) ;
+  - après la prochaine mise à jour, vérifier que les fichiers changés sont bien rechargés.
+- **Constaté, non traité :** les deux 404 pendant une tournée sont toujours là (prochaine ligne de la feuille de route).
+
+## 23/12/2026 — polices découvertes dès la page
+- **Pour le joueur :** à l'ouverture, l'écran « Les quartiers se réveillent » apparaît plus tôt (environ 0,35 s à 150 ms de latence) et directement dans les bonnes polices Speed Food, au lieu de s'afficher d'abord avec une police de secours puis de changer d'aspect. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les polices étaient appelées par un `@import` en tête de `styles.css`. Le navigateur devait recevoir la page, puis `styles.css`, puis ouvrir une connexion vers Google Fonts, puis recevoir la feuille des polices, puis ouvrir une autre connexion pour les fichiers : une cascade qui bloquait aussi le premier affichage.
+- **Comment :**
+  - `styles.css` ne contient plus d'`@import` ;
+  - `index.html` déclare, juste avant `styles.css`, deux `preconnect` (`fonts.googleapis.com`, et `fonts.gstatic.com` en `crossorigin`, car les polices passent par CORS) puis la même feuille Google Fonts (mêmes familles, mêmes graisses, `display=swap`) ;
+  - variante essayée et non retenue : feuille non bloquante (`media="print"` + `onload`) : 80 ms de mieux seulement, mais l'écran de chargement s'affiche d'abord dans une autre police puis saute ;
+  - `tests/startup-regressions.mjs` vérifie l'absence d'`@import`, la présence des deux `preconnect` avant la feuille, et la feuille avant `styles.css`.
+- **Ce qui a été mesuré (`tools/playtest/polices.py`, Chrome, latence 150 ms, 9 Mbit/s, médianes de 5 à 7 essais, serveur d'aperçu) :** les vraies polices Google sont hors d'atteinte ici ; un faux serveur local (`tools/playtest/faux-polices.mjs`) joue leur rôle avec un fichier de 18 Ko par police et un coût d'ouverture de connexion de 2 × latence.
+  - ordinateur 1280×800 : premier affichage 1 064 → 680 ms, feuille des polices reçue 996 → 622 ms, polices prêtes 1 593 → 1 232 ms ;
+  - téléphone 390×760 : premier affichage 1 032 → 676 ms, polices prêtes 1 579 → 1 234 ms ;
+  - jeu prêt : 1 967 → 2 027 ms sur téléphone (≈ +60 ms) : les polices se téléchargent désormais en même temps que les modules et partagent le débit simulé. Écart faible, à surveiller sur un vrai réseau ;
+  - captures à 0,8 s et 1,35 s du lancement sur téléphone : avant, le titre est d'abord dans la police de secours à 0,8 s ; après, il est déjà dans la bonne police.
+- **Tests :**
+  - `npm test` (10 séries) et `npm run build` réussis ; le test échoue bien si l'`@import` revient ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript ; aucune réponse en erreur pendant le chargement.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU avant et 0,6 ms après (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone :**
+  - ouvrir le jeu en 4G après avoir vidé le cache : l'écran de chargement doit arriver plus vite et sans changement de police ;
+  - vérifier que la version de test (qui bloque les requêtes externes) garde un affichage correct avec les polices de secours.
+- **Constaté, non traité :** les deux 404 pendant une tournée sont toujours là (ajouté comme ligne à part dans la feuille de route).
+
+## 22/12/2026 — premier lancement plus rapide (préchargement des modules)
+- **Pour le joueur :** le jeu s'ouvre plus vite, surtout sur un réseau mobile : l'écran « Les quartiers se réveillent » disparaît environ 0,45 s plus tôt. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** le jeu charge 49 modules sans bundler, sur 5 niveaux d'imports (`game.mjs` → `map-live.mjs` → `map-3d.mjs` → …). Le navigateur ne découvrait chaque niveau qu'après avoir reçu le précédent : 5 allers-retours réseau à la suite.
+- **Comment :**
+  - `index.html` liste les 46 dépendances en `<link rel="modulepreload">` (chemins relatifs, les plus profondes d'abord, après les trois scripts d'entrée qui gardent la priorité) : tout part en parallèle dès la lecture de la page ;
+  - la liste est générée par `scripts/module-graph.mjs` (`node scripts/module-graph.mjs`) depuis les vrais imports ;
+  - nouveau test `tests/startup-regressions.mjs` : la liste doit être exactement le graphe des imports (un module ajouté ou retiré plus tard fait échouer `npm test`), sans doublon ni chemin absolu.
+- **Ce qui a été mesuré (`tools/playtest/demarrage.py`, Chrome, latence 150 ms, 9 Mbit/s, polices coupées, médianes) :**
+  - relais HTTP/2 local (proche de la production), ordinateur : modules reçus 1 488 → 965 ms, jeu prêt 1 756 → 1 309 ms ;
+  - même relais, téléphone 390×760 : jeu prêt 1 771 → 1 317 ms ;
+  - serveur d'aperçu HTTP/1.1 (6 connexions) : jeu prêt 2 406 → 2 056 ms ;
+  - capture à 1,05 s du lancement sur téléphone : avant, encore l'écran de chargement ; après, le guide du livreur est déjà affiché.
+- **Tests :**
+  - `npm test` (10 séries) et `npm run build` réussis ; le nouveau test échoue bien si un préchargement est retiré ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,8 ms CPU médian, comme hier (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone :**
+  - ouvrir le jeu en 4G après avoir vidé le cache : l'écran de chargement doit être plus court qu'avant ;
+  - vérifier que la version de test (servie depuis un sous-dossier) se charge normalement.
+- **Constaté, non traité (ajouté à la feuille de route) :**
+  - les polices passent par un `@import` dans `styles.css` (cascade supplémentaire) ;
+  - les fichiers sont servis en `no-cache` sans `ETag` : chaque visite retélécharge tout ;
+  - deux ressources renvoient toujours 404 pendant une tournée.
+
 ## 21/12/2026 — viser l'épingle la plus proche du doigt
 - **Pour le joueur :** toucher à côté d'une épingle client ou restaurant la sélectionne quand même, et quand deux épingles se chevauchent, c'est celle dont le centre est le plus proche du doigt qui est choisie. Un toucher franc sur une épingle visible n'est jamais détourné. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Comment :**
