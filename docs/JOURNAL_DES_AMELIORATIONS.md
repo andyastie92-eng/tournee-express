@@ -2,6 +2,28 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 23/12/2026 — polices découvertes dès la page
+- **Pour le joueur :** à l'ouverture, l'écran « Les quartiers se réveillent » apparaît plus tôt (environ 0,35 s à 150 ms de latence) et directement dans les bonnes polices Speed Food, au lieu de s'afficher d'abord avec une police de secours puis de changer d'aspect. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** les polices étaient appelées par un `@import` en tête de `styles.css`. Le navigateur devait recevoir la page, puis `styles.css`, puis ouvrir une connexion vers Google Fonts, puis recevoir la feuille des polices, puis ouvrir une autre connexion pour les fichiers : une cascade qui bloquait aussi le premier affichage.
+- **Comment :**
+  - `styles.css` ne contient plus d'`@import` ;
+  - `index.html` déclare, juste avant `styles.css`, deux `preconnect` (`fonts.googleapis.com`, et `fonts.gstatic.com` en `crossorigin`, car les polices passent par CORS) puis la même feuille Google Fonts (mêmes familles, mêmes graisses, `display=swap`) ;
+  - variante essayée et non retenue : feuille non bloquante (`media="print"` + `onload`) : 80 ms de mieux seulement, mais l'écran de chargement s'affiche d'abord dans une autre police puis saute ;
+  - `tests/startup-regressions.mjs` vérifie l'absence d'`@import`, la présence des deux `preconnect` avant la feuille, et la feuille avant `styles.css`.
+- **Ce qui a été mesuré (`tools/playtest/polices.py`, Chrome, latence 150 ms, 9 Mbit/s, médianes de 5 à 7 essais, serveur d'aperçu) :** les vraies polices Google sont hors d'atteinte ici ; un faux serveur local (`tools/playtest/faux-polices.mjs`) joue leur rôle avec un fichier de 18 Ko par police et un coût d'ouverture de connexion de 2 × latence.
+  - ordinateur 1280×800 : premier affichage 1 064 → 680 ms, feuille des polices reçue 996 → 622 ms, polices prêtes 1 593 → 1 232 ms ;
+  - téléphone 390×760 : premier affichage 1 032 → 676 ms, polices prêtes 1 579 → 1 234 ms ;
+  - jeu prêt : 1 967 → 2 027 ms sur téléphone (≈ +60 ms) : les polices se téléchargent désormais en même temps que les modules et partagent le débit simulé. Écart faible, à surveiller sur un vrai réseau ;
+  - captures à 0,8 s et 1,35 s du lancement sur téléphone : avant, le titre est d'abord dans la police de secours à 0,8 s ; après, il est déjà dans la bonne police.
+- **Tests :**
+  - `npm test` (10 séries) et `npm run build` réussis ; le test échoue bien si l'`@import` revient ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript ; aucune réponse en erreur pendant le chargement.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU avant et 0,6 ms après (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone :**
+  - ouvrir le jeu en 4G après avoir vidé le cache : l'écran de chargement doit arriver plus vite et sans changement de police ;
+  - vérifier que la version de test (qui bloque les requêtes externes) garde un affichage correct avec les polices de secours.
+- **Constaté, non traité :** les deux 404 pendant une tournée sont toujours là (ajouté comme ligne à part dans la feuille de route).
+
 ## 22/12/2026 — premier lancement plus rapide (préchargement des modules)
 - **Pour le joueur :** le jeu s'ouvre plus vite, surtout sur un réseau mobile : l'écran « Les quartiers se réveillent » disparaît environ 0,45 s plus tôt. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Pourquoi :** le jeu charge 49 modules sans bundler, sur 5 niveaux d'imports (`game.mjs` → `map-live.mjs` → `map-3d.mjs` → …). Le navigateur ne découvrait chaque niveau qu'après avoir reçu le précédent : 5 allers-retours réseau à la suite.

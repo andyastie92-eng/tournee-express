@@ -23,5 +23,14 @@ for (const file of imported) assert.ok(listed.includes(file), `${file} est impor
 const lastEntry = Math.max(...ENTRY_SCRIPTS.map(file => html.indexOf(`src="${file}`)));
 assert.ok(lastEntry > 0 && lastEntry < html.indexOf('rel="modulepreload"'), 'Les scripts d\'entrée doivent précéder les préchargements.');
 assert.ok(html.indexOf('rel="modulepreload"') < html.indexOf('</head>'), 'Préchargements dans <head>.');
+// Polices : découvertes par index.html (plus d'@import en cascade dans styles.css), connexions ouvertes d'avance.
+const css = readFileSync('public/styles.css', 'utf8');
+assert.ok(!/@import/.test(css), 'Pas d\'@import dans styles.css : la feuille des polices est liée depuis index.html.');
+const fontSheet = html.indexOf('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;family=DM+Sans:wght@400..800&amp;family=IBM+Plex+Mono:wght@500;600;700&amp;display=swap">');
+assert.ok(fontSheet > 0, 'Feuille des polices (mêmes familles, display=swap) liée dans index.html.');
+const preApi = html.indexOf('<link rel="preconnect" href="https://fonts.googleapis.com">');
+const preStatic = html.indexOf('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+assert.ok(preApi > 0 && preStatic > 0 && Math.max(preApi, preStatic) < fontSheet, 'Preconnect (gstatic en crossorigin) avant la feuille des polices.');
+assert.ok(fontSheet < html.indexOf('href="styles.css?v=59"'), 'Polices déclarées avant styles.css, comme avec l\'ancien @import.');
 assert.match(html, /<script type="module" src="game\.mjs\?v=59"><\/script>/);
-console.log('Premier lancement : préchargement des modules OK');
+console.log('Premier lancement : préchargement des modules et polices OK');
