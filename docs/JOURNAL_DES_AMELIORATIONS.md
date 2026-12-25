@@ -2,6 +2,30 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 22/12/2026 — premier lancement plus rapide (préchargement des modules)
+- **Pour le joueur :** le jeu s'ouvre plus vite, surtout sur un réseau mobile : l'écran « Les quartiers se réveillent » disparaît environ 0,45 s plus tôt. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
+- **Pourquoi :** le jeu charge 49 modules sans bundler, sur 5 niveaux d'imports (`game.mjs` → `map-live.mjs` → `map-3d.mjs` → …). Le navigateur ne découvrait chaque niveau qu'après avoir reçu le précédent : 5 allers-retours réseau à la suite.
+- **Comment :**
+  - `index.html` liste les 46 dépendances en `<link rel="modulepreload">` (chemins relatifs, les plus profondes d'abord, après les trois scripts d'entrée qui gardent la priorité) : tout part en parallèle dès la lecture de la page ;
+  - la liste est générée par `scripts/module-graph.mjs` (`node scripts/module-graph.mjs`) depuis les vrais imports ;
+  - nouveau test `tests/startup-regressions.mjs` : la liste doit être exactement le graphe des imports (un module ajouté ou retiré plus tard fait échouer `npm test`), sans doublon ni chemin absolu.
+- **Ce qui a été mesuré (`tools/playtest/demarrage.py`, Chrome, latence 150 ms, 9 Mbit/s, polices coupées, médianes) :**
+  - relais HTTP/2 local (proche de la production), ordinateur : modules reçus 1 488 → 965 ms, jeu prêt 1 756 → 1 309 ms ;
+  - même relais, téléphone 390×760 : jeu prêt 1 771 → 1 317 ms ;
+  - serveur d'aperçu HTTP/1.1 (6 connexions) : jeu prêt 2 406 → 2 056 ms ;
+  - capture à 1,05 s du lancement sur téléphone : avant, encore l'écran de chargement ; après, le guide du livreur est déjà affiché.
+- **Tests :**
+  - `npm test` (10 séries) et `npm run build` réussis ; le nouveau test échoue bien si un préchargement est retiré ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur (1280×800) et sur téléphone tactile (390×760), sans erreur JavaScript.
+- **Fluidité :** aucun changement de dessin. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,8 ms CPU médian, comme hier (rendu logiciel, indicatif).
+- **À vérifier sur un vrai téléphone :**
+  - ouvrir le jeu en 4G après avoir vidé le cache : l'écran de chargement doit être plus court qu'avant ;
+  - vérifier que la version de test (servie depuis un sous-dossier) se charge normalement.
+- **Constaté, non traité (ajouté à la feuille de route) :**
+  - les polices passent par un `@import` dans `styles.css` (cascade supplémentaire) ;
+  - les fichiers sont servis en `no-cache` sans `ETag` : chaque visite retélécharge tout ;
+  - deux ressources renvoient toujours 404 pendant une tournée.
+
 ## 21/12/2026 — viser l'épingle la plus proche du doigt
 - **Pour le joueur :** toucher à côté d'une épingle client ou restaurant la sélectionne quand même, et quand deux épingles se chevauchent, c'est celle dont le centre est le plus proche du doigt qui est choisie. Un toucher franc sur une épingle visible n'est jamais détourné. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Comment :**
