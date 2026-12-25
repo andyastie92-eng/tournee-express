@@ -109,6 +109,14 @@ Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a ét�
   - en vue rue, les épingles proches du haut de la carte passent sous la barre de zoom (prochaine idée : écarter les épingles superposées) ;
   - deux ressources renvoient toujours 404 pendant une tournée.
 
+## 21/12/2026 — boutique Speed Food (Hyperzod), à la demande d'Andy
+- **Bouton sur le suivi :** code à coller dans Hyperzod (`integrations/hyperzod/bouton-suivi.html`) ; le bouton « Jouer à Tournée Express » n'apparaît que sur la page de suivi.
+- **Retour au suivi :** bandeau dans le jeu, adresse vérifiée (https, domaine de la boutique).
+- **Échange des crédits :** solde et seuils vérifiés côté serveur, coupon Hyperzod à usage unique, crédits rendus si Hyperzod refuse, nouvel essai sans doublon.
+- **Mentions des remises :** pilotées par `HYPERZOD_COUPONS` (off, vérification, actif).
+- **Tests :** `tests/hyperzod-regressions.mjs` ; parcours complets sur téléphone avec un faux Hyperzod local (création du coupon, fenêtre du code, bandeau, mentions masquées en vérification, adresse étrangère refusée, mode off inchangé) ; bouton testé sur une fausse page de suivi qui change de page sans recharger.
+- **Pas testé :** le vrai Hyperzod (clé, chemin et champs de « Create Coupon » à confirmer), la vraie page de suivi.
+
 ## 20/12/2026 (soir) — mesurer la fluidité et alléger le dessin
 - **Pour le joueur :** rien ne change à l'écran, mais chaque image de la vue 3D demande environ 40 % d'appels de dessin en moins. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Compteur d'images (outil de mesure, coupé par défaut) :**

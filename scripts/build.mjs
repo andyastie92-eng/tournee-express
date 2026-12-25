@@ -21,6 +21,7 @@ const modules = new Map([
   ['public/neighborhoods.mjs', 'neighborhoodData'],
   ['public/round.mjs', 'round'],
   ['worker/stats.mjs', 'stats'],
+  ['worker/hyperzod.mjs', 'hyperzod'],
   ['worker/rewards.mjs', 'rewards'],
   ['worker/community.mjs', 'community'],
   ['worker/app.mjs', 'app'],

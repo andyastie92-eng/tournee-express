@@ -1,0 +1,51 @@
+<!--
+  Tournée Express : bouton « Jouer à Tournée Express » sur le suivi de commande Speed Food (Hyperzod).
+  Où le coller : administration Hyperzod > Settings > Theme settings > Custom Code > Web > HTML Footer, puis Save.
+  Deux valeurs à remplacer ci-dessous : JEU (adresse publique du jeu) et SUIVI (forme de l'adresse de la page de suivi).
+  Le bouton n'apparaît que sur la page de suivi. Il ouvre le jeu dans un nouvel onglet ; le jeu affiche
+  « Revenir à mon suivi de commande » pour revenir ici. La mention des remises n'apparaît que si le jeu l'autorise.
+-->
+<script>
+(function () {
+  var JEU = 'https://ADRESSE-DU-JEU.example';
+  var SUIVI = /\/(order-tracking|track|tracking|order|orders|commande)(\/|$)/i;
+  var ID = 'tournee-express-bouton';
+  var remises = false;
+
+  function lien() {
+    return JEU + '/?depuis=suivi&retour=' + encodeURIComponent(location.href);
+  }
+
+  function dessiner() {
+    var bouton = document.getElementById(ID);
+    if (!SUIVI.test(location.pathname)) { if (bouton) bouton.remove(); return; }
+    if (!bouton) {
+      bouton = document.createElement('a');
+      bouton.id = ID;
+      bouton.target = '_blank';
+      bouton.rel = 'noopener';
+      bouton.style.cssText = 'position:fixed;z-index:2147483000;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));' +
+        'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;max-width:calc(100vw - 32px);min-height:48px;' +
+        'padding:10px 18px;border-radius:16px;background:#ff7a2f;color:#1d1208;text-decoration:none;' +
+        'font:800 16px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 8px 22px rgba(10,22,28,.35)';
+      bouton.innerHTML = '<span>🚗 Jouer à Tournée Express</span><small style="font-weight:600;font-size:12px;display:none">Gagne des remises sur tes prochaines commandes</small>';
+      document.body.appendChild(bouton);
+    }
+    bouton.href = lien();
+    bouton.lastChild.style.display = remises ? 'block' : 'none';
+  }
+
+  // Le site de commande change de page sans recharger : on suit ses changements d'adresse.
+  ['pushState', 'replaceState'].forEach(function (nom) {
+    var original = history[nom];
+    history[nom] = function () { var resultat = original.apply(this, arguments); setTimeout(dessiner, 0); return resultat; };
+  });
+  window.addEventListener('popstate', dessiner);
+  setInterval(dessiner, 1500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dessiner); else dessiner();
+
+  fetch(JEU + '/api/rewards/offre').then(function (reponse) { return reponse.ok ? reponse.json() : null; })
+    .then(function (offre) { remises = Boolean(offre && offre.remises); dessiner(); })
+    .catch(function () {});
+})();
+</script>

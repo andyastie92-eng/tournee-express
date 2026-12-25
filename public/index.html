@@ -39,6 +39,7 @@
   <link rel="modulepreload" href="round-recap.mjs">
   <link rel="modulepreload" href="scenery-motion.mjs">
   <link rel="modulepreload" href="scenic-journey.mjs">
+  <link rel="modulepreload" href="shop-link.mjs">
   <link rel="modulepreload" href="street-materials.mjs">
   <link rel="modulepreload" href="tap-target.mjs">
   <link rel="modulepreload" href="courier-car.mjs">
@@ -64,6 +65,7 @@
   <link rel="modulepreload" href="map-live.mjs">
 </head>
 <body class="game-screen is-loading">
+  <a id="order-return" class="order-return" hidden>← Revenir à mon suivi de commande</a>
   <div id="game-loading" role="status"><span class="brand-symbol" aria-hidden="true">SF</span><strong>Les quartiers se réveillent</strong><p id="game-loading-message">Préparation de ta tournée dans les Landes…</p><a href="/">Recharger le jeu</a><noscript>Active JavaScript dans ton navigateur pour jouer.</noscript></div>
   <header class="topbar">
     <div class="top-inner">
@@ -76,7 +78,7 @@
           <summary class="secondary small" aria-label="Plus d’options">•••</summary>
           <div class="header-menu-panel">
             <button id="stats-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="stats-dialog">Statistiques</button>
-            <button id="progress-open" class="secondary small" type="button" data-screen="rewards" aria-expanded="false" aria-controls="screen-panel">Mes gains et remises</button>
+            <button id="progress-open" class="secondary small" type="button" data-screen="rewards" aria-expanded="false" aria-controls="screen-panel"><span data-remise>Mes gains et remises</span><span data-sans-remise>Mes gains</span></button>
             <button class="secondary small" type="button" data-screen="regulars" aria-expanded="false" aria-controls="screen-panel">Les habitués</button>
             <button id="community-open" class="secondary small" type="button" data-screen="community" aria-controls="screen-panel" aria-expanded="false">Quartier et rencontres <span id="encounter-count"></span></button><button id="feedback-open" class="secondary small" type="button">Donner mon avis</button><button id="music-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="music-dialog">Musique et sons</button>
             <button id="settings-open" class="secondary small" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Réglages et sauvegarde</button>
@@ -103,7 +105,7 @@
     <div id="round-start-notice" class="round-start-notice" hidden>
       <p id="round-start-message" role="status"></p>
       <a id="round-sign-in" class="text-button" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Connecte-toi avec ChatGPT</a>
-      <button id="practice" class="text-button" type="button">Jouer sans crédits de remise</button>
+      <button id="practice" class="text-button" type="button"><span data-remise>Jouer sans crédits de remise</span><span data-sans-remise>Jouer pour le plaisir</span></button>
     </div>
     <section class="game map-dialog immersive-game" aria-label="Tournée de livraison">
       <div id="board" class="board">
@@ -258,7 +260,7 @@
         <div id="order-panel" class="order-panel">
           <div class="panel-heading"><h2>Commandes</h2><p id="daily-quota" class="daily-quota"></p></div>
           <progress id="quota-bar" class="quota-bar" aria-label="Commandes livrées aujourd’hui" max="12" value="0"></progress>
-          <div id="delivery-rewards" class="delivery-rewards">
+          <div id="delivery-rewards" class="delivery-rewards" data-remise>
             <div><span>Solde de crédits de remise</span><strong id="game-reward-credit">…</strong></div>
             <p id="game-reward-status" role="status"></p>
             <button id="game-reward-retry" class="text-button" type="button" hidden>Resynchroniser mes crédits</button>
@@ -295,7 +297,7 @@
         </div>
       </aside>
     </section>
-    <section id="reward-card" class="reward-card" aria-labelledby="reward-title">
+    <section id="reward-card" class="reward-card" aria-labelledby="reward-title" data-remise>
       <div class="reward-title-group">
         <span class="reward-symbol" aria-hidden="true">€</span>
         <h2 id="reward-title">Ta remise Speed Food</h2>
@@ -343,7 +345,7 @@
         <div id="regulars-cards" class="regulars-cards"></div>
       </section>
     </section>
-    <section class="invite-card" aria-labelledby="invite-title">
+    <section class="invite-card" aria-labelledby="invite-title" data-remise>
       <div>
         <h2 id="invite-title">Il y a de la place dans l’équipe</h2>
         <p id="invite-summary">Invite un ami. Sa première livraison avec des crédits te rapporte <strong>900 crédits de remise</strong>, une seule fois.</p>
@@ -526,7 +528,7 @@
       <div class="dialog-heading"><h2>Ton code Speed Food</h2><button class="icon-close" type="button" data-close="reward-dialog" aria-label="Fermer">×</button></div>
       <p id="reward-code-value" class="reward-code-value"></p>
       <p id="reward-code-amount" class="dialog-copy"></p>
-      <p class="dialog-copy">Transmets ce code à ton livreur Speed Food pour déduire la remise de ta commande. Le code est utilisable une seule fois. Après validation, tes crédits remise repartent à zéro.</p>
+      <p id="reward-code-help" class="dialog-copy">Transmets ce code à ton livreur Speed Food pour déduire la remise de ta commande. Le code est utilisable une seule fois. Après validation, tes crédits remise repartent à zéro.</p>
       <button id="reward-copy" class="primary" type="button">Copier le code</button>
       <p id="reward-copy-status" class="dialog-copy" role="status"></p>
     </div>

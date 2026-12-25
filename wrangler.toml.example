@@ -12,3 +12,10 @@ migrations_dir = "drizzle"
 
 [vars]
 SPEED_FOOD_ADMIN_EMAIL = "À_REMPLIR"
+
+# Coupons Hyperzod (voir docs/INTEGRATION_HYPERZOD.md). La clé se règle en secret : wrangler secret put HYPERZOD_API_KEY
+# HYPERZOD_COUPONS = "verification"        # off | verification | actif
+# HYPERZOD_TENANT = "À_REMPLIR"            # identifiant ou domaine de la boutique Hyperzod
+# HYPERZOD_COUPON_PATH = "À_REMPLIR"       # chemin exact de l'opération Admin « Create Coupon »
+# HYPERZOD_COUPON_DAYS = "30"
+# HYPERZOD_STORE_HOSTS = "À_REMPLIR"       # domaine(s) de la boutique, séparés par des virgules

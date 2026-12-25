@@ -1,5 +1,6 @@
 import { CREDITS_BY_REVIEW, FIRST_CODE_CREDITS, FOLLOWING_CODE_CREDITS, codeCreditGoal } from './reward-rules.mjs';
 import { createPendingStore } from './progress-store.mjs';
+import { applyRemises } from './shop-link.mjs';
 
 const $ = id => document.getElementById(id);
 const creditFormat = new Intl.NumberFormat('fr-FR');
@@ -62,6 +63,7 @@ function showWallet(value) {
     persistPending();
   }
   wallet = value;
+  if (typeof value.remises === 'boolean') applyRemises(value.remises, true);
   onWallet(value);
   if (value.inviteCredited) {
     $('invite-summary').textContent = 'Ton bonus de 900 crédits de remise a été ajouté. Tu peux continuer à inviter tes amis.';
@@ -74,8 +76,11 @@ function showWallet(value) {
   $('reward-target').textContent = unlocked ? euros(value.cents) + ' de remise' : `1 € dès ${creditsText(goal)}`;
   $('reward-bar').max = goal;
   $('reward-bar').value = Math.min(value.credits, goal);
-  $('reward-code-button').hidden = !unlocked;
-  $('reward-code-button').firstChild.nodeValue = value.code ? 'Voir mon code ' : 'Obtenir mon code ';
+  const coupon = shopCoupon(value);
+  $('reward-code-button').hidden = !unlocked && !coupon;
+  $('reward-code-button').firstChild.nodeValue = value.hyperzod
+    ? (coupon?.status === 'issued' ? 'Voir mon code de remise ' : coupon ? 'Code en préparation… ' : 'Obtenir mon code de remise ')
+    : value.code ? 'Voir mon code ' : 'Obtenir mon code ';
   $('reward-sign-in').hidden = true;
   $('redeem-open').hidden = !value.admin;
   $('reward-retry').hidden = true;
@@ -88,13 +93,23 @@ function showWallet(value) {
     const objective = value.firstCode ? 'ta première remise' : 'ta prochaine remise';
     $('reward-status').textContent = `Encore ${deliveries} livraison${deliveries === 1 ? '' : 's'} à l’heure pour ${objective}.`;
   }
-  if (value.code) {
+  if (value.hyperzod && coupon?.status === 'issued') {
+    const until = new Date(coupon.expiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+    $('reward-code-value').textContent = coupon.code;
+    $('reward-code-amount').textContent = `${euros(coupon.cents)} de remise sur ta prochaine commande Speed Food.`;
+    $('reward-code-help').textContent = `Saisis ce code au moment de payer ta prochaine commande sur la boutique Speed Food. Il est valable une seule fois, jusqu’au ${until}. Les crédits correspondants ont déjà été échangés.`;
+  } else if (value.code && !value.hyperzod) {
     $('reward-code-value').textContent = value.code;
     $('reward-code-amount').textContent = `${euros(value.cents)} de remise au solde actuel.`;
   } else if ($('reward-dialog').open) {
     $('reward-dialog').close();
   }
   renderRoundRewards();
+}
+
+// Dernier coupon Hyperzod encore valable (créé ou en préparation).
+function shopCoupon(value) {
+  return (value?.hyperzodCoupons ?? []).find(coupon => coupon.status === 'issued' || coupon.status === 'pending') ?? null;
 }
 
 function renderRoundRewards() {
@@ -329,7 +344,15 @@ export function initRewards(updateWallet) {
     const button = $('reward-code-button');
     button.disabled = true;
     try {
-      showWallet(await api('/code', {}));
+      if (wallet?.hyperzod) {
+        if (shopCoupon(wallet)?.status !== 'issued') showWallet(await api('/coupon', {}));
+        if (shopCoupon(wallet)?.status !== 'issued') {
+          $('reward-status').textContent = 'Ton code est en préparation. Tes crédits sont réservés ; réessaie dans un instant.';
+          return;
+        }
+      } else {
+        showWallet(await api('/code', {}));
+      }
       $('reward-copy-status').textContent = '';
       $('reward-dialog').showModal();
     } catch (error) {
@@ -340,7 +363,7 @@ export function initRewards(updateWallet) {
   });
   $('reward-copy').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(wallet.code);
+      await navigator.clipboard.writeText($('reward-code-value').textContent);
       $('reward-copy-status').textContent = 'Code copié.';
     } catch {
       $('reward-copy-status').textContent = 'Tu peux aussi sélectionner et copier le code affiché.';
