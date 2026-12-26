@@ -60,6 +60,10 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **Chromium graphics-dev, « GLES2::ReadPixels stalling » :** une relecture GPU vient de `getImageData`, `toDataURL`, `toBlob` ou d'un `drawImage` depuis un canevas accéléré ; l'option `getContext('2d', { willReadFrequently: true })` garde le canevas côté processeur ; avec le rendu logiciel la relecture est plus lente qu'avec un vrai GPU. Source : https://groups.google.com/a/chromium.org/g/graphics-dev/c/Q_29VVa-Vfc. Constaté le 25/12 : 4 messages « GPU stall due to ReadPixels » à l'ouverture de la ville 3D (envoi des textures dessinées en 2D), aucun pendant la conduite.
 - **Cozy Grove (Vice, 2021) :** après une vingtaine de minutes, le jeu dit qu'on peut s'arrêter et revenir demain, sans l'imposer ; le développeur parle de rythmer le récit plutôt que de limiter le joueur, pour laisser le sentiment d'avoir accompli quelque chose et d'avoir quelque chose à attendre. Source : https://www.vice.com/en/article/bvx9vw/cozy-grove-is-ok-telling-players-to-log-off-its-delightful
 
+## Accueil et guide (recherche du 26/12/2026)
+- **Apple, « Onboarding for Games » :** certains joueurs connaissent déjà les bases ou veulent jouer tout de suite : prévoir un moyen de passer l'introduction et le tutoriel ; laisser jouer librement le plus tôt possible ; garder une section de référence consultable à tout moment (exemple : un bouton « Comment jouer » qui rejoue le tutoriel). Source : https://developer.apple.com/app-store/onboarding-for-games/. « Je connais déjà : jouer » appliqué le 26/12.
+- **web.dev, animations performantes :** se limiter à `transform` et `opacity` (étape de composition, sans mise en page ni peinture) ; `will-change` avec parcimonie, seulement en cas de problème mesuré. Source : https://web.dev/articles/animations-guide. Voiture de l'écran de chargement animée par `transform` seul, sans `will-change`.
+
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
@@ -68,7 +72,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [x] Polices : remplacer l'`@import` de `styles.css` par des `<link rel="preconnect">` et un `<link rel="stylesheet">` dans `index.html` (découverte en parallèle) ; mesurer avec `tools/playtest/demarrage.py` (polices réelles nécessaires, hors d'atteinte dans l'environnement de test actuel). *(23/12 : premier affichage 1,03 → 0,68 s et polices prêtes 1,58 → 1,23 s à 150 ms de latence, mesuré avec un faux serveur de polices, `tools/playtest/polices.py`.)*
 - [x] Visites suivantes : ajouter un `ETag` aux fichiers servis pour que le navigateur réponde « inchangé » (304) au lieu de tout retélécharger ; vérifier l'idempotence et ne rien changer aux réponses de l'API. *(24/12 : 940 Ko → 11 Ko reçus à la visite suivante, jeu prêt ≈ 1,99 → 1,78 s à 150 ms de latence ; API inchangée.)*
 - [x] Deux ressources renvoient 404 pendant une tournée (constaté depuis le 21/12, aucune au chargement) : les identifier et les corriger. *(25/12 : c'était `/favicon.ico` deux fois ; icône « SF » orange intégrée en SVG dans `index.html`, plus aucune réponse en erreur sur une tournée.)*
-- [ ] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide.
+- [x] Écran de chargement vivant et guide raccourci : petite voiture qui roule sur l'écran de chargement (immobile avec la réduction des mouvements) ; proposer « Je connais déjà » dès la première étape du guide. *(26/12 : voiture orange qui traverse les pins, `transform` seul, arrêtée avec la réduction des mouvements du système ou du jeu ; « Je connais déjà : jouer » à l'étape 1 lance directement une tournée.)*
 - [ ] Mesurer le temps GPU réel avec `EXT_disjoint_timer_query` quand le navigateur le propose (extension WebGL 1 à disponibilité limitée, résultats asynchrones à ignorer en cas de « disjoint ») et l'ajouter au compteur d'images.
 - [ ] Mode « économie de batterie » explicite : 30 img/s et effets simplifiés, à l'image du mode Batterie d'Asphalt 9 (jusqu'à 70 % d'énergie en moins sur certains appareils selon Gameloft). Vérifier d'abord ce que « Priorité à la fluidité » couvre déjà.
 - [ ] Épingles superposées : quand deux épingles affichées sont à moins de 8 dp l'une de l'autre, les écarter légèrement à l'écran (sans bouger le lieu sur la carte), pour respecter l'espacement recommandé par Android.
@@ -96,6 +100,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Habitués : un petit arc sur une semaine pour chaque habitué (une étape par visite, comme les voisins d'Animal Crossing), sans pénalité si on ne revient pas.
 - [ ] Tout ce qui est « en plus » (carnet, tampons, habitués, objet caché) reste facultatif et plaisant pour lui-même, jamais présenté comme un dû ou une progression à tenir (Kitfox Games, recherche du 23/12) : relire les textes de l'accueil dans cet esprit.
 - [ ] Fin de journée douce, à la Cozy Grove : quand les 12 livraisons du jour sont faites, une phrase chaleureuse (« Belle tournée, les Landes se reposent : à demain si le cœur t'en dit ») au lieu d'un simple écran bloqué, sans compte à rebours ni rappel.
+- [ ] « Comment jouer » : ajouter un bouton « Revoir le guide du livreur » (aujourd'hui seulement dans le menu ⋯), pour qu'un joueur passé par « Je connais déjà » retrouve facilement le guide (Apple, recherche du 26/12).
 - [ ] Mode photo : caméra libre au-dessus de la ville, cadre carte postale Speed Food, à partir de la carte postale existante.
 
 ### Unicité landaise
@@ -104,6 +109,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 26/12/2026 : écran de chargement vivant (voiture Speed Food entre les pins) et « Je connais déjà : jouer » dès la première étape du guide, tests dans `tests/startup-regressions.mjs`.
 - 25/12/2026 : plus aucun 404 pendant une tournée (icône d'onglet SVG intégrée, `/favicon.ico` n'est plus demandé), test dans `tests/startup-regressions.mjs`.
 - 24/12/2026 : ETag et réponses 304 sur les fichiers du jeu (visite suivante : 940 Ko → 11 Ko), sonde `tools/playtest/retour.py`.
 - 23/12/2026 : polices découvertes dès la page (preconnect + lien au lieu de l'`@import`), premier affichage −0,35 s à 150 ms de latence, sondes `tools/playtest/polices.py` et `faux-polices.mjs`.

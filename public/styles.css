@@ -610,7 +610,8 @@ dialog::backdrop { background: #070e14bf; }
 .driver-guide-details > div { padding: 11px 12px; border: 1px solid #3c5058; border-radius: 10px; background: #192a33; }
 .driver-guide-details strong { color: #ffe0b8; font-size: 13px; }
 .driver-guide-details p { margin-top: 4px; color: #c6d5db; font-size: 13px; line-height: 1.45; }
-.driver-guide-actions { display: flex; gap: 7px; margin-top: 16px; }
+.driver-guide-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+#driver-guide-known { flex: 1 1 100%; min-height: 44px; justify-content: center; }
 .driver-guide-actions .primary { flex: 1; justify-content: center; }
 .driver-guide-feature { width: 100%; min-height: 44px; margin-top: 12px; text-align: center; }
 .driver-guide-exit { display: block; margin: 9px auto 0; min-height: 36px; }
@@ -1084,6 +1085,18 @@ body.game-screen { display: grid; grid-template-rows: auto minmax(0, 1fr); heigh
 #game-loading strong{font:800 30px/1.1 var(--heading);}
 #game-loading p{font-size:16px;max-width:330px;margin:0;color:#bdcfc6;}
 #game-loading a{font-size:14px;margin-top:8px;color:#edc896;}
+/* Écran de chargement vivant : la voiture Speed Food traverse les pins (transform seul, arrêtée avec la réduction des mouvements). */
+.loading-road{position:relative;width:220px;height:44px;overflow:hidden;background:linear-gradient(90deg,#eaf1dd55 0 12px,transparent 12px 22px) 0 41px/22px 2px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);}
+.loading-pines{position:absolute;inset:0;}
+.loading-car{position:absolute;left:0;bottom:3px;width:56px;height:28px;transform:translateX(82px);}
+.loading-car svg{display:block;}
+@media (prefers-reduced-motion: no-preference){
+  .is-loading .loading-car{animation:loading-drive 2.6s linear infinite;}
+  .is-loading .loading-car svg{animation:loading-bump .32s ease-in-out infinite alternate;}
+}
+@keyframes loading-drive{from{transform:translateX(-60px);}to{transform:translateX(224px);}}
+@keyframes loading-bump{from{transform:translateY(0);}to{transform:translateY(-1.5px);}}
+.motion-reduced .loading-car,.motion-reduced .loading-car svg{animation:none!important;}
 @media(max-width:540px){.welcome-card .next-goal>span{display:none;}.welcome-card .next-goal p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.welcome-card .next-goal{padding:5px 0 7px;}}
 
 /* Small pleasures stay in the game; none of them blocks a delivery. */

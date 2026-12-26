@@ -33,6 +33,6 @@ Répondre en français, rester concret, inspecter avant d’éditer, réaliser d
 ## Amélioration quotidienne (depuis le 20/12/2026)
 
 - Suivre `docs/FEUILLE_DE_ROUTE.md` (règles intangibles, recherche, liste ordonnée) et noter chaque journée dans `docs/JOURNAL_DES_AMELIORATIONS.md`.
-- Une demande de fusion par jour vers `main` ; ne jamais fusionner soi-même.
+- Une demande de fusion par jour vers `main`, puis la fusionner soi-même par l’API (accord d’Andy du 26/12/2026), seulement si `npm test`, `npm run build` et les parties automatiques sont passés sans erreur et que la PR n’a pas de conflit. Ne jamais pousser directement sur `main`.
 - Version de test jouable : `sh tools/test-page/build.sh /tmp/tournee-test`, puis mettre à jour la page « Tournée Express — version de test » (slug 527b2dc2-477d-4ec4-b46d-43a8cb7039aa). Crédits fictifs ; le site public n'est pas concerné.
 - Parties automatiques : `tools/playtest/`.

@@ -2,6 +2,26 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 26/12/2026 — écran de chargement vivant et guide raccourci
+- **Pour le joueur :**
+  - pendant « Les quartiers se réveillent », une petite voiture orange Speed Food traverse une route entre des pins maritimes au lieu d'un écran immobile ; elle reste arrêtée au milieu si la réduction des mouvements est demandée (réglage du téléphone ou réglage du jeu) ;
+  - au premier lancement, la première étape du guide propose « Je connais déjà : jouer » : le guide se ferme (comme « Faire le guide plus tard », il reste disponible dans le menu ⋯) et une vraie tournée commence aussitôt, sans repasser par la carte.
+  - Gains, quotas, délais, vitesses et sauvegardes inchangés ; le guide n'est pas marqué « terminé » (`guideDismissed`, comme « plus tard »), aucune récompense n'en dépend.
+- **Pourquoi :** feuille de route (ligne du 22/12) ; Apple recommande de laisser les joueurs qui connaissent déjà les bases passer le tutoriel et jouer au plus vite.
+- **Comment :**
+  - `index.html` : route décorative (`aria-hidden`) en SVG intégré, aucune requête en plus ; bouton `driver-guide-known` ;
+  - `styles.css` : animation par `transform` seul (traversée 2,6 s + léger rebond), uniquement sous `prefers-reduced-motion: no-preference` et seulement tant que `is-loading` est présent ; `.motion-reduced` l'arrête ; bouton de 44 px de haut sur toute la largeur (37 px au premier essai, corrigé) ;
+  - `boot.mjs` applique le réglage « réduire les mouvements » du jeu dès l'écran de chargement (avant, il n'était lu qu'une fois le jeu chargé) ;
+  - `driver-guide.mjs` : bouton visible seulement à l'étape 1, `exit(false, true)` ;
+  - `tests/startup-regressions.mjs` : route décorative, animation réservée et coupée, `transform` seul, réglage lu dans `boot.mjs`, bouton à l'étape 1 seulement. Le test échoue bien sur l'ancien code.
+- **Ce qui a été testé :**
+  - captures avant/après de l'écran de chargement (game.mjs retardé de 4 s) et de l'étape 1 du guide, ordinateur 1280×800 et téléphone tactile 390×760 ;
+  - « Je connais déjà » sur ordinateur et au toucher : guide fermé, tournée lancée (chrono qui défile, Clients ouvert), `guideDismissed` enregistré, guide non rouvert après rechargement ;
+  - réduction des mouvements du système, réglage du jeu, et cas normal : 0, 0 et 2 animations ; voiture centrée quand elle est arrêtée ;
+  - `npm test` (11 séries) et `npm run build` réussis ; deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur et téléphone tactile, sans erreur JavaScript (seule la feuille Google Fonts reste bloquée par le réseau de test).
+- **Fluidité :** aucun changement de dessin 3D. Vue rue sur téléphone : 44 appels, 62 k triangles, 0,7 ms CPU (rendu logiciel, indicatif), comme le 25/12. L'animation du chargement ne touche que `transform` (composition) et s'arrête avec l'écran.
+- **À vérifier sur un vrai téléphone :** la voiture roule sans saccade pendant le chargement en 4G ; elle reste immobile avec « Réduire les animations » activé ; au premier lancement (navigation privée), « Je connais déjà : jouer » lance bien une tournée.
+
 ## 25/12/2026 — plus aucune erreur 404 pendant une tournée
 - **Pour le joueur :** l'onglet du navigateur affiche maintenant le petit symbole « SF » orange de Speed Food (le même que dans l'en-tête du jeu) au lieu d'une icône vide, et le jeu ne fait plus de requête inutile qui échouait. Rien d'autre ne change à l'écran. Gains, quotas, délais, vitesses et sauvegardes inchangés.
 - **Pourquoi :** les deux 404 vus depuis le 21/12 étaient tous deux `/favicon.ico` : faute d'icône déclarée, le navigateur la demande à la racine, une fois au chargement (1,5 s) puis une seconde fois au départ de la tournée (≈ 16 s). Identifiées avec le journal de la console de Chrome (protocole de débogage), car l'événement `response` de Playwright ne les montrait pas.
