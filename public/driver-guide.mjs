@@ -35,6 +35,7 @@ export function initDriverGuide({ onTrain, onExit, onComplete, onPlay, onOrders 
     $('driver-guide-details').replaceChildren();
     $('driver-guide-next').textContent = 'Continuer';
     $('driver-guide-back').hidden = step < 7;
+    $('driver-guide-known').hidden = step !== 0;
     $('driver-guide-feature').hidden = ![6, 7].includes(step);
     $('driver-guide-exit').textContent = step === 8 ? 'Revenir à la carte' : 'Faire le guide plus tard';
 
@@ -134,6 +135,8 @@ export function initDriverGuide({ onTrain, onExit, onComplete, onPlay, onOrders 
     step -= 1;
     render();
   });
+  // Joueur qui connaît déjà le jeu : quitter le guide (comme « plus tard ») et lancer directement une tournée.
+  $('driver-guide-known').addEventListener('click', () => void exit(false, true));
   $('driver-guide-exit').addEventListener('click', () => void exit(step === 8));
   $('driver-guide-close').addEventListener('click', () => void exit());
   $('guide-skip').addEventListener('click', () => void exit());

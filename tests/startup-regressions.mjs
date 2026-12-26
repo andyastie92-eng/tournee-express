@@ -39,3 +39,20 @@ assert.equal(icons.length, 1, 'Une icône d\'onglet déclarée dans index.html.'
 assert.ok(icons[0].startsWith('data:image/svg+xml,') && icons[0].includes('%23ff895a'), 'Icône SVG intégrée (aucune requête), orange Speed Food.');
 assert.ok(html.indexOf('rel="icon"') < html.indexOf('</head>'), 'Icône dans <head>.');
 console.log('Premier lancement : préchargement des modules, polices et icône OK');
+// Écran de chargement vivant : la voiture est décorative (aria-hidden), animée seulement sans réduction des mouvements,
+// et coupée par le réglage du jeu (appliqué dès boot.mjs).
+const loading = html.slice(html.indexOf('<div id="game-loading"'), html.indexOf('</div>', html.indexOf('class="loading-road"')) + 6);
+assert.match(loading, /<div class="loading-road" aria-hidden="true">/, 'Route du chargement décorative, ignorée des lecteurs d\'écran.');
+assert.ok(loading.includes('class="loading-car"') && loading.includes('#ff895a'), 'Voiture orange Speed Food sur l\'écran de chargement.');
+const motionBlock = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference){\n  .is-loading .loading-car'));
+assert.ok(motionBlock.startsWith('@media (prefers-reduced-motion: no-preference)') && motionBlock.indexOf('loading-drive') < motionBlock.indexOf('}\n}'), 'Animation du chargement réservée à « pas de réduction des mouvements ».');
+assert.match(css, /\.motion-reduced \.loading-car,\.motion-reduced \.loading-car svg\{animation:none!important;\}/, 'Réglage « réduire les mouvements » respecté.');
+assert.ok(!/@keyframes loading-drive\{[^}]*(left|width|margin)/.test(css), 'La voiture ne bouge que par transform.');
+const boot = readFileSync('public/boot.mjs', 'utf8');
+assert.match(boot, /localStorage\.getItem\('tournee-express-motion'\)==='reduced'\)document\.body\.classList\.add\('motion-reduced'\)/, 'Préférence de mouvement appliquée dès le chargement.');
+// Guide raccourci : « Je connais déjà » visible seulement à la première étape, quitte le guide sans le marquer terminé et lance une tournée.
+assert.match(html, /<button id="driver-guide-known" class="secondary" type="button" hidden>Je connais déjà : jouer<\/button>/);
+const guide = readFileSync('public/driver-guide.mjs', 'utf8');
+assert.match(guide, /\$\('driver-guide-known'\)\.hidden = step !== 0;/);
+assert.match(guide, /\$\('driver-guide-known'\)\.addEventListener\('click', \(\) => void exit\(false, true\)\);/);
+console.log('Premier lancement : préchargements, polices, icône, chargement vivant et guide raccourci vérifiés.');
