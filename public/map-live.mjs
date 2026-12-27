@@ -12,6 +12,7 @@ import { streetMaterials, materialAtlasRows, makeFinishAtlas, makeFinishSwatch }
 import { createStreetLayout, drawStreetGround } from './street-layout.mjs';
 import { drawRoadsideUnder, drawCyclePaths } from './landes-roadside.mjs';
 import { makeCityHeightField, paintCinematicGrade } from './cinematic-light.mjs';
+import { createGpuTimer } from './render-budget.mjs';
 
 const bounds = { left: -600, top: -600, right: 1520, bottom: 1175 };
 const sunDirection = [-.63, .56, .54];
@@ -573,6 +574,7 @@ export function createLiveCity(canvas) {
   // Un VAO par maillage évite six vertexAttribPointer par appel de dessin (repli sans l'extension).
   const vaoExt = gl.getExtension('OES_vertex_array_object');
   const stats = { draws: 0, triangles: 0, city: 0, details: 0, roads: 0, npc: 0, effects: 0 };
+  const gpuTimer = createGpuTimer(gl);
   let statGroup = 'city', groundValue = -1;
   const forget = model => { if (model?.vao) vaoExt.deleteVertexArrayOES(model.vao); if (model) gl.deleteBuffer(model.buffer); };
   const { objects, facades } = createScenery();
@@ -715,7 +717,8 @@ export function createLiveCity(canvas) {
   return {
     facades, obstacles, npcLife,
     // Mesures de la dernière image (outil de mesure, sans effet sur le jeu).
-    get stats() { return { ...stats, triangles: Math.round(stats.triangles) }; },
+    get stats() { return { ...stats, triangles: Math.round(stats.triangles), gpu: gpuTimer.ms }; },
+    get gpuTiming() { return gpuTimer.available; },
     setCommunityStage(stage){if(stage===communityLevel)return;communityLevel=stage;forget(communityModel);const faces=createCommunityScenery(stage).flatMap(o=>o.faces);communityModel=faces.length?mesh(gl,faces):null;},
     render(camera, car, color, premium, dusk, orders, trunk = 0, detail = 1, npcOptions = {}) {
       const glow = Math.max(0, Math.min(1, Number(dusk)));
@@ -728,6 +731,8 @@ export function createLiveCity(canvas) {
         decalUploaded = true;
       }
       for (const key in stats) stats[key] = 0;
+      gpuTimer.poll();
+      gpuTimer.begin(npcOptions.timing === true);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...[0.59, 0.72, 0.75].map((day, i) => day + ([0.73, 0.56, 0.45][i] - day) * glow), 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -784,6 +789,7 @@ export function createLiveCity(canvas) {
       statGroup = 'effects';
       draw(carModel(color, premium, dusk, trunk));
       drawDust(car, theta, camera, detail, npcOptions.reduced);
+      gpuTimer.end();
     },
   };
 }

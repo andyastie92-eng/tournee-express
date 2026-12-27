@@ -386,9 +386,9 @@ function moveCar(updateCamera = true) {
       reprojectMapPins();
       paintStreets();
     }
-    liveCity.render(liveCamera, renderedCourier, getSkin().color, hasPremiumCar(), lightValue(), currentOrders(),trunk,gameSettings.detail(),{reduced:reducedMotion.matches});
+    liveCity.render(liveCamera, renderedCourier, getSkin().color, hasPremiumCar(), lightValue(), currentOrders(),trunk,gameSettings.detail(),{reduced:reducedMotion.matches,timing:gameSettings.measuring});
     paintAmbientLife($('ambient-life'),project,{enabled:streetZoom>.5,detail:gameSettings.detail(),reduced:reducedMotion.matches});
-    if(!document.hidden)gameSettings.frame(timestamp,performance.now()-timestamp,{active:active&&updateCamera,view:viewOf(streetZoom),...(liveCity.stats??{})});
+    if(!document.hidden)gameSettings.frame(timestamp,performance.now()-timestamp,{active:active&&updateCamera,view:viewOf(streetZoom),...(liveCity.stats??{}),gpuTiming:liveCity.gpuTiming});
     const modelScale = carScaleAt(streetZoom);
     const theta = renderedCourier.angle * Math.PI / 180;
     const silhouette = [-22,22].flatMap(x => [-11,11].flatMap(y => [0,17].map(z => project({

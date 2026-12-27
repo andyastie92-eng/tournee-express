@@ -2,6 +2,20 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 27/12/2026 — temps GPU réel dans le compteur d'images
+- **Pour le joueur :** rien ne change pendant le jeu. Pour qui affiche l'outil de mesure (Réglages › « Afficher le compteur d'images » ou `?perf=1`), le compteur indique maintenant aussi le temps que la carte graphique met réellement à dessiner une image (« ms GPU »), et les Réglages ajoutent « Temps GPU : … ms » ou « non proposé par ce navigateur ». Gains, quotas, délais, vitesses, sauvegardes et clés inchangés.
+- **Pourquoi :** première ligne non cochée de la feuille de route. Le compteur ne mesurait que le temps JavaScript (CPU) : impossible de savoir si une saccade vient du code ou du dessin des pixels.
+- **Comment :**
+  - `render-budget.mjs` : `createGpuTimer(gl)` avec `EXT_disjoint_timer_query` (WebGL 1) ; une mesure à la fois, au plus 4 en attente, requêtes réutilisées, résultat lu seulement quand il est disponible, lot entier ignoré en cas de « disjoint », médiane des 30 dernières mesures ; `frameStatsLine` ajoute « ms GPU » ;
+  - `map-live.mjs` : mesure autour du rendu de la ville (début après la remise à zéro des compteurs, fin après la poussière) ; **aucune mesure tant que le compteur est coupé** (`timing:gameSettings.measuring` passé par `game.mjs`) ; pas de nouveau fichier, donc préchargements inchangés ;
+  - `tests/perf-meter-regressions.mjs` : fausse extension (absente, résultats différés, plafond de 4, réutilisation, « disjoint » ignoré puis reprise, coupure), ligne du compteur, branchements. Le test échoue bien sur l'ancien code.
+- **Ce qui a été testé :**
+  - `npm test` (11 séries) et `npm run build` réussis ;
+  - `mesure-dessin.py` avant/après sur ordinateur (1280×800) et téléphone tactile (390×760) avec `?perf=1`, puis sans compteur, et avec l'extension masquée (message « non proposé ») ; capture du compteur sur téléphone : lisible, une ligne de plus ;
+  - deux livraisons enchaînées (`tournee.py`) et une tournée jusqu'au bilan (`record-bilan.py`) sur ordinateur et téléphone tactile, sans erreur JavaScript (seule la feuille Google Fonts reste bloquée par le réseau de test).
+- **Fluidité :** inchangée ; mêmes appels de dessin (48 en vue rue ordinateur, 44 sur téléphone), même rythme (≈ 4 et 12 img/s en rendu logiciel), CPU 0,7–1,6 ms comme avant. Enseignement : en rendu logiciel, le GPU prend ≈ 260–285 ms par image sur ordinateur et ≈ 70–80 ms sur téléphone pour ≈ 1 ms de CPU : la lenteur de l'environnement de test vient du dessin des pixels, pas du JavaScript.
+- **À vérifier sur un vrai téléphone :** afficher le compteur en vue rue et noter « ms GPU » (Chrome Android propose souvent l'extension, Safari rarement : le message « non proposé » est alors normal) ; si le GPU dépasse nettement 16 ms, le coût par pixel est la prochaine piste (ligne ajoutée à la feuille de route).
+
 ## 26/12/2026 — écran de chargement vivant et guide raccourci
 - **Pour le joueur :**
   - pendant « Les quartiers se réveillent », une petite voiture orange Speed Food traverse une route entre des pins maritimes au lieu d'un écran immobile ; elle reste arrêtée au milieu si la réduction des mouvements est demandée (réglage du téléphone ou réglage du jeu) ;

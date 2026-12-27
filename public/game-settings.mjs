@@ -41,9 +41,10 @@ export function initGameSettings(onQuality) {
       if(info.active!==false)budget.sample(now,cost,quality==='auto');
       meter.sample(now,cost,info);
       if(info.active===false||now-lastReport<1000)return;lastReport=now;const v=budget.summary();
-      $('performance-summary').textContent=`Dessin CPU : médiane ${v.median.toFixed(1)} ms · p95 ${v.p95.toFixed(1)} ms${meter.fps?' · rythme '+Math.round(meter.fps)+' img/s':''}. Résolution automatique : ${Math.round(v.scale*100)} %.${meter.byView()}`;
+      $('performance-summary').textContent=`Dessin CPU : médiane ${v.median.toFixed(1)} ms · p95 ${v.p95.toFixed(1)} ms${meter.fps?' · rythme '+Math.round(meter.fps)+' img/s':''}. Résolution automatique : ${Math.round(v.scale*100)} %.${meter.byView()}${meter.enabled?(Number.isFinite(info.gpu)?` Temps GPU : ${info.gpu.toFixed(1)} ms.`:info.gpuTiming===false?' Temps GPU : non proposé par ce navigateur.':''):''}`;
     },
     reset:()=>{budget.reset();meter.reset();},
+    get measuring(){return meter.enabled;},
     ratio: (width, height) => pixelRatioFor(quality, window.devicePixelRatio, width, height)*(quality==='auto'?budget.scale:1),
     interval: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 1000 / 30 : 0,
     detail: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 0 : quality === 'detail' ? 2 : 1,

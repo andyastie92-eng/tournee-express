@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createFrameMeter, frameStatsLine, viewOf, createRenderBudget } from '../public/render-budget.mjs';
+import { createFrameMeter, frameStatsLine, viewOf, createRenderBudget, createGpuTimer } from '../public/render-budget.mjs';
 
 // Vues : mêmes seuils que les niveaux de détail du rendu.
 assert.equal(viewOf(0), 'large'); assert.equal(viewOf(.39), 'large');
@@ -44,4 +44,39 @@ assert.match(live, /get stats\(\)/);
 const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
 assert.match(html, /id="perf-hud" class="perf-hud" hidden aria-hidden="true"/);
 assert.match(html, /id="perf-hud-toggle" type="checkbox">/);
-console.log('OK · compteur d’images facultatif, vues, ligne de mesure, clé séparée, VAO avec repli');
+// Temps GPU : ligne du compteur, extension absente, résultats différés, « disjoint » ignoré, coupé sans compteur.
+assert.equal(frameStatsLine({ fps: 60, cost: 1, gpu: 4.26, view: 'rue' }), '60 img/s · 1.0 ms CPU · 4.3 ms GPU · vue rue');
+assert.equal(frameStatsLine({ fps: 60, cost: 1, gpu: null }), '60 img/s · 1.0 ms CPU');
+const none = createGpuTimer({ getExtension: () => null });
+assert.equal(none.available, false); none.begin(true); none.end(); none.poll(); assert.equal(none.ms, null);
+assert.equal(createGpuTimer(null).available, false);
+function fakeGl() {
+  const log = { begun: 0, created: 0, active: 0 }; let disjoint = false, ready = 0; const queries = [];
+  const ext = { TIME_ELAPSED_EXT: 1, QUERY_RESULT_EXT: 2, QUERY_RESULT_AVAILABLE_EXT: 3, GPU_DISJOINT_EXT: 4,
+    createQueryEXT() { log.created += 1; const q = { id: log.created }; return q; },
+    beginQueryEXT(target, q) { assert.equal(log.active, 0, 'une seule mesure à la fois'); log.active = 1; log.begun += 1; q.ns = 2e6 + log.begun * 1e5; q.serial = log.begun; queries.push(q); },
+    endQueryEXT() { log.active = 0; },
+    getQueryObjectEXT(q, what) { return what === 3 ? q.serial <= ready : q.ns; } };
+  const gl = { getExtension: name => name === 'EXT_disjoint_timer_query' ? ext : null, getParameter: p => p === 4 ? disjoint : null };
+  return { gl, log, setReady: n => { ready = n; }, setDisjoint: v => { disjoint = v; } };
+}
+const fake = fakeGl(), timer = createGpuTimer(fake.gl);
+assert.equal(timer.available, true);
+timer.begin(false); timer.end(); assert.equal(fake.log.begun, 0, 'aucune mesure sans compteur affiché');
+for (let i = 0; i < 6; i += 1) { timer.poll(); timer.begin(true); timer.end(); }
+assert.equal(fake.log.begun, 4, 'au plus 4 mesures en attente');
+assert.equal(timer.ms, null, 'pas de résultat avant disponibilité');
+fake.setReady(3); timer.poll();
+assert.ok(Math.abs(timer.ms - 2.2) < 1e-9, 'médiane en millisecondes : ' + timer.ms);
+timer.begin(true); timer.end(); assert.equal(fake.log.created, 4, 'requêtes réutilisées');
+fake.setReady(99); fake.setDisjoint(true); timer.poll();
+assert.equal(timer.ms, null, 'lot « disjoint » ignoré');
+fake.setDisjoint(false);
+for (let i = 0; i < 4; i += 1) { timer.begin(true); timer.end(); timer.poll(); }
+assert.ok(timer.ms > 2, 'mesures reprises après un « disjoint »');
+timer.begin(false); assert.equal(timer.ms, null, 'compteur coupé : mesures oubliées');
+assert.match(live, /gpuTimer\.begin\(npcOptions\.timing === true\)/);
+assert.match(live, /gpuTimer\.end\(\);\s*\},\s*\};\s*\}/);
+const gameSrc = await readFile(new URL('../public/game.mjs', import.meta.url), 'utf8');
+assert.match(gameSrc, /timing:gameSettings\.measuring/);
+console.log('OK · compteur d’images facultatif, vues, ligne de mesure, clé séparée, VAO avec repli, temps GPU facultatif');
