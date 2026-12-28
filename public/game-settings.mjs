@@ -1,9 +1,16 @@
 import { createRenderBudget, createFrameMeter } from './render-budget.mjs';
 export function pixelRatioFor(quality, ratio, width, height) {
-  const cap = quality === 'fluid' ? 1 : quality === 'detail' ? 1.75 : 1.5;
-  const budget = quality === 'fluid' ? 700000 : quality === 'detail' ? 2100000 : 1400000;
+  const cap = quality === 'battery' ? .85 : quality === 'fluid' ? 1 : quality === 'detail' ? 1.75 : 1.5;
+  const budget = quality === 'battery' ? 450000 : quality === 'fluid' ? 700000 : quality === 'detail' ? 2100000 : 1400000;
   return Math.max(.65, Math.min(ratio || 1, cap, Math.sqrt(budget / Math.max(1, width * height))));
 }
+
+// « battery » : économie de batterie (30 img/s, résolution plus basse, décor immobile entre deux trajets).
+export const QUALITIES = ['auto', 'fluid', 'battery', 'detail'];
+// Rythme et détails ne dépendent que du réglage choisi ; aucune règle de jeu n’en dépend.
+export function frameIntervalFor(quality, scale = 1) { return quality === 'fluid' || quality === 'battery' || quality === 'auto' && scale < .85 ? 1000 / 30 : 0; }
+export function detailFor(quality, scale = 1) { return frameIntervalFor(quality, scale) ? 0 : quality === 'detail' ? 2 : 1; }
+export const stillSceneryFor = quality => quality === 'battery';
 
 export function reportSave(state, time) {
   const $ = id => document.getElementById(id);
@@ -18,7 +25,7 @@ export function initGameSettings(onQuality) {
   const $ = id => document.getElementById(id);
   let quality = 'auto', refreshPending=false,lastReport=0;
   const budget=createRenderBudget(()=>{if(refreshPending)return;refreshPending=true;requestAnimationFrame(()=>{refreshPending=false;onQuality();});});
-  try { const value = localStorage.getItem('tournee-express-quality'); if (['auto', 'fluid', 'detail'].includes(value)) quality = value; } catch {}
+  try { const value = localStorage.getItem('tournee-express-quality'); if (QUALITIES.includes(value)) quality = value; } catch {}
   const control = $('graphics-quality');
   control.value = quality;
   function connection() {
@@ -46,7 +53,8 @@ export function initGameSettings(onQuality) {
     reset:()=>{budget.reset();meter.reset();},
     get measuring(){return meter.enabled;},
     ratio: (width, height) => pixelRatioFor(quality, window.devicePixelRatio, width, height)*(quality==='auto'?budget.scale:1),
-    interval: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 1000 / 30 : 0,
-    detail: () => quality === 'fluid'||quality==='auto'&&budget.scale<.85 ? 0 : quality === 'detail' ? 2 : 1,
+    interval: () => frameIntervalFor(quality, budget.scale),
+    detail: () => detailFor(quality, budget.scale),
+    stillScenery: () => stillSceneryFor(quality),
   };
 }

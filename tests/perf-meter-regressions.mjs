@@ -79,4 +79,26 @@ assert.match(live, /gpuTimer\.begin\(npcOptions\.timing === true\)/);
 assert.match(live, /gpuTimer\.end\(\);\s*\},\s*\};\s*\}/);
 const gameSrc = await readFile(new URL('../public/game.mjs', import.meta.url), 'utf8');
 assert.match(gameSrc, /timing:gameSettings\.measuring/);
-console.log('OK · compteur d’images facultatif, vues, ligne de mesure, clé séparée, VAO avec repli, temps GPU facultatif');
+
+// Économie de batterie (28/12) : 30 img/s, résolution plus basse que Fluidité, décor immobile entre deux trajets.
+const settings = await import('../public/game-settings.mjs');
+assert.deepEqual(settings.QUALITIES, ['auto', 'fluid', 'battery', 'detail']);
+assert.equal(settings.frameIntervalFor('battery'), 1000 / 30);
+assert.equal(settings.frameIntervalFor('fluid'), 1000 / 30);
+assert.equal(settings.frameIntervalFor('auto'), 0); assert.equal(settings.frameIntervalFor('auto', .8), 1000 / 30);
+assert.equal(settings.frameIntervalFor('detail', .5), 0);
+assert.equal(settings.detailFor('battery'), 0); assert.equal(settings.detailFor('fluid'), 0);
+assert.equal(settings.detailFor('auto'), 1); assert.equal(settings.detailFor('detail'), 2);
+assert.equal(settings.stillSceneryFor('battery'), true);
+for (const q of ['auto', 'fluid', 'detail']) assert.equal(settings.stillSceneryFor(q), false);
+for (const [w, h] of [[390, 760], [1280, 800], [1920, 1080]]) {
+  const battery = settings.pixelRatioFor('battery', 3, w, h), fluid = settings.pixelRatioFor('fluid', 3, w, h);
+  assert.ok(battery <= fluid && battery >= .65, `batterie ≤ fluidité en ${w}×${h}`);
+}
+for (const [w, h] of [[390, 760], [1280, 800]]) assert.ok(settings.pixelRatioFor('battery', 3, w, h) < settings.pixelRatioFor('fluid', 3, w, h));
+assert.match(gameSrc, /enabled:\(\)=>useLiveCity&&!gameSettings\.stillScenery\(\)&&/);
+const batteryHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+assert.match(batteryHtml, /<option value="battery">Économie de batterie<\/option>/);
+const settingsSrc = await readFile(new URL('../public/game-settings.mjs', import.meta.url), 'utf8');
+assert.match(settingsSrc, /localStorage\.getItem\('tournee-express-quality'\); if \(QUALITIES\.includes\(value\)\)/);
+console.log('OK · compteur d’images facultatif, vues, ligne de mesure, clé séparée, VAO avec repli, temps GPU facultatif, économie de batterie');

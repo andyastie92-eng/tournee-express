@@ -2,6 +2,25 @@
 
 Une entrée par jour, la plus récente en haut : ce qui a changé, ce qui a été testé, la fluidité mesurée et ce qu'il reste à vérifier sur un vrai téléphone.
 
+## 28/12/2026 — réglage « Économie de batterie »
+- **Pour le joueur :** Réglages › Qualité graphique propose maintenant « Économie de batterie », entre « Priorité à la fluidité » et « Priorité aux détails ». Le trajet reste à 30 images par seconde, la ville est dessinée en un peu moins de pixels, et surtout **le décor ne s'anime plus quand la voiture est à l'arrêt** (accueil, choix du client) : le téléphone ne redessine presque plus rien tant qu'on ne roule pas. Le choix est mémorisé. Gains, quotas, délais, vitesses, horaires, sauvegardes et clé principale inchangés ; le réglage est rangé dans la clé existante `tournee-express-quality` (une ancienne version lit une valeur inconnue comme « Automatique »).
+- **Pourquoi :** première ligne non cochée de la feuille de route. Vérification préalable : « Fluidité » couvrait déjà 30 img/s, résolution réduite et détails simplifiés (vie ambiante coupée). Ce qui restait : le décor animé à 12 img/s entre deux trajets et une résolution identique à « Fluidité » sur téléphone. Recherche : rendu à la demande de Unity (ne pas redessiner à plein rythme une scène immobile), mode batterie de Meta ; l'API Batterie des navigateurs est trop peu disponible pour une bascule automatique.
+- **Comment :**
+  - `game-settings.mjs` : `QUALITIES`, `frameIntervalFor`, `detailFor`, `stillSceneryFor` (fonctions pures, comportement d'avant identique pour auto/fluidité/détails) ; « battery » : plafond de résolution 0,85 et budget 450 k pixels (fluidité : 1 et 700 k) ;
+  - `game.mjs` : l'animation du décor à l'arrêt (`createSceneryMotion`) est coupée si `gameSettings.stillScenery()` ; la voiture, le coffre, les retours de livraison et le trajet restent animés ;
+  - `index.html` : option et phrase d'explication ;
+  - `tests/perf-meter-regressions.mjs` : rythme, détails, décor immobile, résolution batterie < fluidité sur téléphone et ordinateur, branchement, option et lecture de la clé. Le test échoue bien sur l'ancien code ;
+  - nouveau `tools/playtest/batterie.py` : images WebGL dessinées par seconde à l'arrêt et en trajet, taille du canevas, pour chaque réglage.
+- **Ce qui a été testé :**
+  - `npm test` (10 séries) et `npm run build` réussis (Node 24) ;
+  - `batterie.py` avant/après sur ordinateur (1280×800) et téléphone tactile (390×760) ; captures Fluidité / Batterie en trajet regardées : rendu un peu plus doux, interface identique, texte net ; capture du réglage sur téléphone ; choix conservé après rechargement, clé principale intacte ;
+  - deux livraisons enchaînées (`tournee.py`) en Automatique et en Économie de batterie, et une tournée jusqu'au bilan (`record-bilan.py`), ordinateur et téléphone tactile, sans erreur JavaScript (seule la feuille Google Fonts reste bloquée par le réseau de test).
+- **Fluidité (rendu logiciel, indicatif) :**
+  - à l'arrêt, images réellement dessinées : téléphone 12 → 0,3 img/s, ordinateur 4,5 → 0,5 img/s (Fluidité → Batterie) ;
+  - pixels du canevas 3D : téléphone 161 k → 117 k (−28 %), ordinateur 605 k → 450 k (−26 %) ;
+  - en trajet : 15 → 18 img/s sur téléphone, 5 → 6 sur ordinateur ; réglages Automatique et Fluidité inchangés par rapport à avant.
+- **À vérifier sur un vrai téléphone :** choisir « Économie de batterie », faire une tournée de 10 minutes et comparer la chaleur et la baisse de batterie avec « Automatique » ; vérifier que la ville reste assez nette sur un écran haute densité (résolution 0,85) ; à l'arrêt, le décor (vagues, pins) doit être immobile mais la voiture et le coffre réagir normalement.
+
 ## 27/12/2026 — temps GPU réel dans le compteur d'images
 - **Pour le joueur :** rien ne change pendant le jeu. Pour qui affiche l'outil de mesure (Réglages › « Afficher le compteur d'images » ou `?perf=1`), le compteur indique maintenant aussi le temps que la carte graphique met réellement à dessiner une image (« ms GPU »), et les Réglages ajoutent « Temps GPU : … ms » ou « non proposé par ce navigateur ». Gains, quotas, délais, vitesses, sauvegardes et clés inchangés.
 - **Pourquoi :** première ligne non cochée de la feuille de route. Le compteur ne mesurait que le temps JavaScript (CPU) : impossible de savoir si une saccade vient du code ou du dessin des pixels.
