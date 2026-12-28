@@ -2181,7 +2181,7 @@ const gameScreen = initGameScreen();
 const humanHub=initHumanHub({playing:()=>['playing','starting','finishing'].includes(status),open:view=>gameScreen.open(view),repaint:stage=>{liveCity?.setCommunityStage?.(stage);paint();},startFriend(){switchMode('rush');gameScreen.open('tour');},invite:()=>void openInviteDialog()});
 const scenicJourney=initScenicJourney({open:(view,button)=>gameScreen.open(view,button),share:()=>{gameScreen.closeAll();$('story-open').click();}});
 const tourPlay=initTourPlay({open:(view,button)=>gameScreen.open(view,button),reply:(id,index)=>humanHub.reply(id,index),sound:kind=>tourSound.effect(kind)});
-const ambientMotion=createSceneryMotion({reduced:()=>reducedMotion.matches,enabled:()=>useLiveCity&&streetZoom>.38&&!active&&!document.querySelector('dialog[open]')&&!gameScreen.panelOpen(),draw:()=>moveCar(false)});
+const ambientMotion=createSceneryMotion({reduced:()=>reducedMotion.matches,enabled:()=>useLiveCity&&!gameSettings.stillScenery()&&streetZoom>.38&&!active&&!document.querySelector('dialog[open]')&&!gameScreen.panelOpen(),draw:()=>moveCar(false)});
 const cargoDoor = createCargoDoor({
   draw(){moveCar(false);},
   reduced:()=>reducedMotion.matches,
