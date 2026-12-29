@@ -31,7 +31,7 @@ import { initStoryShare } from './story-share.mjs';
 import { createCargoDoor } from './cargo-door.mjs';
 import { carScaleAt } from './courier-car.mjs';
 import { mapDistricts, mapWaters } from './map-design.mjs';
-import { installNearestTap } from './tap-target.mjs';
+import { installNearestTap, spreadOffsets, PIN_SPACING } from './tap-target.mjs';
 
 const STORAGE_KEY = PROGRESS_KEY;
 const progressStore = createProgressStore({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) }, reportSave);
@@ -181,6 +181,7 @@ let webglAttempted = false;
 let useLiveCity = false;
 let liveCamera;
 let mapAspect = width / height;
+let mapSize = { width: 0, height: 0 };
 let streetZoom = 0;
 let zoomTarget = 0;
 let zoomFocus = restaurants[0];
@@ -443,6 +444,7 @@ function placeOnMap(element, point, elevation = 0) {
   element.style.visibility = position.visible === false || outside ? 'hidden' : '';
   element.style.left = `${position.x / width * 100}%`;
   element.style.top = `${position.y / height * 100}%`;
+  return { x: position.x / width * mapSize.width, y: position.y / height * mapSize.height, shown: !element.style.visibility };
 }
 
 function placeFeedback() {
@@ -480,12 +482,9 @@ function updateLiveCamera() {
 function placeStreetPin(pin, point, elevation, restaurant = false) {
   const frontage = useLiveCity && liveCity.facades.get(point);
   const blend = frontage ? Math.min(1, Math.max(0, (streetZoom - .26) / .39)) : 0;
-  if (!blend) {
-    placeOnMap(pin, point, elevation);
-    return;
-  }
+  if (!blend) return placeOnMap(pin, point, elevation);
   const targetHeight = restaurant ? frontage.height + 3 : 6.7;
-  placeOnMap(pin, {
+  return placeOnMap(pin, {
     x: point.x + (frontage.x - point.x) * blend,
     y: point.y + (frontage.y - point.y) * blend,
   }, elevation + (targetHeight - elevation) * blend);
@@ -495,6 +494,35 @@ function syncOverviewProjection() {
   const portrait = view === 'plan' && mapAspect < .9;
   mapStage.dataset.portrait = String(portrait);
   if (view === 'plan') project = overviewProjection(mapAspect);
+}
+
+// Épingles clients : placées sur leur lieu, puis légèrement écartées à l'écran (propriété `translate`,
+// qui s'ajoute au `transform` du CSS) quand deux épingles visibles sont à moins de 8 px l'une de l'autre.
+// Le lieu, le trajet et les règles ne changent pas. Taille lue une fois par redimensionnement.
+let clientPinSize = 0;
+function placeClientPins() {
+  const placed = [];
+  for (const order of currentOrders()) {
+    const pin = $('map-pins').querySelector(`[data-slot="${order.slot}"]`);
+    if (!pin) continue;
+    const position = placeStreetPin(pin, order.destination, 0);
+    if (position.shown) placed.push({ pin, x: position.x, y: position.y });
+    else setPinSpread(pin, '');
+  }
+  if (!mapSize.width) placed.length = 0;
+  if (placed.length > 1 && !clientPinSize) clientPinSize = placed[0].pin.offsetWidth;
+  const offsets = placed.length > 1 && clientPinSize ? spreadOffsets(placed, clientPinSize + PIN_SPACING) : [];
+  placed.forEach(({ pin }, index) => {
+    const { dx = 0, dy = 0 } = offsets[index] ?? {};
+    setPinSpread(pin, dx || dy ? `${dx}px ${dy}px` : '');
+  });
+}
+// La valeur relue par le navigateur peut être réécrite (« 3px 0px » → « 3px ») : on garde la nôtre.
+const pinSpread = new WeakMap();
+function setPinSpread(pin, value) {
+  if ((pinSpread.get(pin) ?? '') === value) return;
+  pinSpread.set(pin, value);
+  pin.style.translate = value;
 }
 
 function reprojectMapPins() {
@@ -516,10 +544,7 @@ function reprojectMapPins() {
     if (!label.hidden) placeOnMap(label, water);
   }
   for (const [restaurant, { pin }] of restaurantControls) placeStreetPin(pin, restaurant, 11, true);
-  for (const order of currentOrders()) {
-    const pin = $('map-pins').querySelector(`[data-slot="${order.slot}"]`);
-    if (pin) placeStreetPin(pin, order.destination, 0);
-  }
+  placeClientPins();
   journal.reposition();
   deliveryEffects?.reposition();
   placeFeedback();
@@ -1109,6 +1134,7 @@ function renderOrders(now = 0) {
   }
   $('order-list').replaceChildren(orderList);
   $('map-pins').replaceChildren(pins);
+  placeClientPins();
   $('order-count').textContent = currentOrders().length;
   $('flash-notice').hidden = !flashOrder || Boolean(active);
   updateOrderSelection();
@@ -2159,10 +2185,10 @@ function syncCargoControls() {
   const button=$('map-trunk');
   button.hidden=view!=='3d'||Boolean(active)||Boolean(selectedOrder)||training||next;
 }
-let mapSize = { width: 0, height: 0 };
 function resizeMap(displayWidth, displayHeight) {
   if (!displayWidth || !displayHeight) return;
   mapSize = { width: displayWidth, height: displayHeight };
+  clientPinSize = 0;
   mapAspect = displayWidth / displayHeight;
   syncOverviewProjection();
   const pixelRatio = gameSettings.ratio(displayWidth, displayHeight);

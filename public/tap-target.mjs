@@ -36,6 +36,42 @@ export function nearestTarget(point, candidates, radius) {
   return best;
 }
 
+// Épingles superposées : Android recommande 8 dp d'espace entre deux cibles tactiles. On écarte
+// légèrement à l'écran les épingles trop proches, sans toucher au lieu ni aux règles du jeu.
+export const PIN_SPACING = 8;
+
+// points : [{ x, y }] centres à l'écran (px CSS) ; minDistance : écart voulu entre centres
+// (diamètre de l'épingle + PIN_SPACING). Renvoie un décalage { dx, dy } par point, au plus maxShift,
+// arrondi au dixième de pixel. Déterministe : mêmes entrées, même résultat, image après image.
+export function spreadOffsets(points, minDistance, { iterations = 6, maxShift = minDistance / 2 } = {}) {
+  const pos = points.map(({ x, y }) => ({ x, y }));
+  const clamp = (index) => {
+    const dx = pos[index].x - points[index].x, dy = pos[index].y - points[index].y;
+    const length = Math.hypot(dx, dy);
+    if (length <= maxShift) return;
+    pos[index].x = points[index].x + dx / length * maxShift;
+    pos[index].y = points[index].y + dy / length * maxShift;
+  };
+  for (let round = 0; round < iterations; round++) {
+    let moved = false;
+    for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+      let ux = pos[j].x - pos[i].x, uy = pos[j].y - pos[i].y;
+      const distance = Math.hypot(ux, uy);
+      if (distance >= minDistance - .05) continue;
+      // Deux épingles au même endroit : côte à côte, la première à gauche.
+      if (distance < .01) { ux = 1; uy = 0; } else { ux /= distance; uy /= distance; }
+      const push = (minDistance - distance) / 2;
+      pos[i].x -= ux * push; pos[i].y -= uy * push;
+      pos[j].x += ux * push; pos[j].y += uy * push;
+      clamp(i); clamp(j);
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  const tenth = value => Math.round(value * 10) / 10 || 0;
+  return pos.map((p, index) => ({ dx: tenth(p.x - points[index].x), dy: tenth(p.y - points[index].y) }));
+}
+
 const inside = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
 // Décide quelle épingle doit recevoir le toucher. own : épingle touchée par le navigateur (ou null) ;
