@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { nearestTarget, redirectTarget, tapRadius, reachFor, TOUCH_RADIUS, MOUSE_RADIUS } from '../public/tap-target.mjs';
+import { nearestTarget, redirectTarget, tapRadius, reachFor, TOUCH_RADIUS, MOUSE_RADIUS, spreadOffsets, PIN_SPACING } from '../public/tap-target.mjs';
 
 // Rayons : doigt plus large que souris ; au moins la moitié des 48 dp recommandés.
 assert.equal(tapRadius('touch'), TOUCH_RADIUS); assert.equal(tapRadius('pen'), TOUCH_RADIUS);
@@ -43,4 +43,37 @@ assert.match(game, /installNearestTap\(mapContent, \{ selector: '\.restaurant-pi
 const module = await readFile(new URL('../public/tap-target.mjs', import.meta.url), 'utf8');
 assert.doesNotMatch(module, /localStorage|tournee-express-v1|coins|credit/i, 'aucune sauvegarde ni économie touchée');
 assert.match(module, /if \(!event\.detail/, 'clavier et clics rejoués laissés intacts');
+
+// Épingles superposées : 8 dp d'espace (Android) entre deux épingles visibles.
+assert.equal(PIN_SPACING, 8);
+const gapAfter = (points, offsets) => Math.hypot(points[1].x + offsets[1].dx - points[0].x - offsets[0].dx,
+  points[1].y + offsets[1].dy - points[0].y - offsets[0].dy);
+// Déjà assez espacées : rien ne bouge.
+assert.deepEqual(spreadOffsets([{ x: 0, y: 0 }, { x: 44, y: 0 }], 44), [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }]);
+assert.deepEqual(spreadOffsets([{ x: 5, y: 5 }], 44), [{ dx: 0, dy: 0 }]);
+assert.deepEqual(spreadOffsets([], 44), []);
+// Trop proches (3 px d'écart pour des épingles de 36 px, comme sur téléphone le 29/12) : écartées
+// symétriquement sur la ligne qui les relie, jusqu'à 8 px d'écart.
+const near = [{ x: 100, y: 100 }, { x: 100, y: 139 }];
+const spread = spreadOffsets(near, 36 + PIN_SPACING);
+assert.ok(Math.abs(gapAfter(near, spread) - 44) < .2, 'écart rétabli');
+assert.equal(spread[0].dx, 0); assert.equal(spread[0].dy, -2.5); assert.equal(spread[1].dy, 2.5);
+// Même endroit : côte à côte, première à gauche, décalage borné à la moitié de l'écart voulu.
+const same = spreadOffsets([{ x: 50, y: 50 }, { x: 50, y: 50 }], 44);
+assert.deepEqual(same, [{ dx: -22, dy: 0 }, { dx: 22, dy: 0 }]);
+// Trois épingles groupées : chaque décalage reste borné, l'ensemble s'écarte, résultat stable.
+const cluster = [{ x: 200, y: 200 }, { x: 210, y: 200 }, { x: 205, y: 208 }];
+const first = spreadOffsets(cluster, 44);
+assert.deepEqual(spreadOffsets(cluster, 44), first, 'déterministe d\'une image à l\'autre');
+for (const { dx, dy } of first) assert.ok(Math.hypot(dx, dy) <= 22 + .1, 'décalage borné');
+const moved = cluster.map((p, i) => ({ x: p.x + first[i].dx, y: p.y + first[i].dy }));
+const minGap = Math.min(...[[0, 1], [0, 2], [1, 2]].map(([i, j]) => Math.hypot(moved[i].x - moved[j].x, moved[i].y - moved[j].y)));
+assert.ok(minGap > 30, `groupe de trois nettement desserré (${minGap.toFixed(1)} px)`);
+// Branché sur les épingles clients : `translate` seul (le lieu, `left`/`top`, ne change pas), taille lue
+// une fois par redimensionnement, rien si la carte n'a pas encore de taille.
+assert.match(game, /spreadOffsets\(placed, clientPinSize \+ PIN_SPACING\)/);
+assert.match(game, /pin\.style\.translate = value/);
+assert.match(game, /if \(!mapSize\.width\) placed\.length = 0/);
+assert.match(game, /clientPinSize = 0;/);
+assert.ok(game.indexOf('let mapSize') < game.indexOf('function placeOnMap'), 'mapSize déclaré avant usage');
 console.log('Visée tactile des épingles : OK');
