@@ -13,6 +13,7 @@ Environnement vérifié : Node.js 24.24.0 (utilise node:sqlite).
 - `npm test` : régressions du jeu et des API.
 - `npm run build` : crée dist/server/index.js et vérifie que tous les assets correspondent aux sources.
 - `npm run dev` : aperçu local sur http://127.0.0.1:4173/.
+- `node scripts/module-graph.mjs --write` : après toute modification d’un module de public/ ou de styles.css, régénère dans index.html les empreintes `?v=`, la carte d’imports et les préchargements (vérifié par `npm test` et `npm run build`).
 
 Aucune installation npm nécessaire pour les sources reçues. Garder les fichiers directement dans public : le chargeur actuel ne parcourt pas les sous-dossiers.
 
