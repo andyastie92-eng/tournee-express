@@ -11,6 +11,11 @@ const assetTypes = {
 
 // Validateur de chaque fichier servi (empreinte SHA-256 du contenu), calculé une fois.
 // Le navigateur revalide (Cache-Control: no-cache) et reçoit un 304 sans corps si rien n'a changé.
+// Adresse à empreinte (game.mjs?v=<12 premiers caractères de l'empreinte>, écrite dans index.html par
+// scripts/module-graph.mjs) : le contenu ne peut plus changer sous cette adresse, le navigateur le garde
+// un an sans redemander. Une empreinte périmée ou inventée reste en revalidation, jamais figée.
+export const IMMUTABLE = 'public, max-age=31536000, immutable';
+export const versionMatches = (url, etag) => url.searchParams.get('v') === etag.slice(1, 13);
 export async function assetTag(bytes) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return `"${Array.from(digest.subarray(0, 12), byte => byte.toString(16).padStart(2, '0')).join('')}"`;
@@ -28,7 +33,8 @@ export function createApp(assets) {
   const served = new Map();
   return {
     async fetch(request, env) {
-      const path = new URL(request.url).pathname;
+      const url = new URL(request.url);
+      const path = url.pathname;
       if(path==='/api/community'||path.startsWith('/api/community/')){
         try{return await communityAPI(request,env);}catch(error){console.error('Community:',error.message);return Response.json({message:'La communauté est momentanément indisponible.'},{status:503,headers:{'Cache-Control':'no-store'}});}
       }
@@ -63,7 +69,7 @@ export function createApp(assets) {
       const { bytes, etag } = await served.get(key);
       const headers = {
         'Content-Type': contentType,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': path !== '/' && path !== '/index.html' && versionMatches(url, etag) ? IMMUTABLE : 'no-cache',
         'ETag': etag,
         'X-Content-Type-Options': 'nosniff',
       };

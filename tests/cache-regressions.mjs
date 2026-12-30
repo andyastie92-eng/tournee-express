@@ -1,7 +1,8 @@
 // Visites suivantes : chaque fichier du jeu porte un ETag ; le navigateur revalide (no-cache)
 // et reçoit 304 sans corps si rien n'a changé. Les réponses de l'API ne changent pas.
 import assert from 'node:assert/strict';
-import { createApp, tagMatches } from '../worker/app.mjs';
+import { createApp, IMMUTABLE, tagMatches } from '../worker/app.mjs';
+import { versionOf } from '../scripts/module-graph.mjs';
 import { loadAssets } from '../scripts/site-assets.mjs';
 
 const assets = await loadAssets();
@@ -42,9 +43,31 @@ assert.equal(await tag('/'), await tag('/index.html'));
 // Comparaison faible, sans faux positif.
 assert.ok(tagMatches('W/"abc"', '"abc"') && tagMatches(' "x" , "abc"', '"abc"'));
 assert.ok(!tagMatches('"abcd"', '"abc"') && !tagMatches('', '"abc"') && !tagMatches(null, '"abc"'));
+// Adresses à empreinte : gardées un an sans revalidation, seulement si l'empreinte est celle du contenu servi.
+for (const file of ['game.mjs', 'boot.mjs', 'map-live.mjs', 'styles.css']) {
+  const version = versionOf('public', file);
+  const fresh = await get(`/${file}?v=${version}`);
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.headers.get('Cache-Control'), IMMUTABLE, `${file} : empreinte juste = cache d'un an, immuable.`);
+  assert.equal(await fresh.text(), assets[`/${file}`], `${file} : même contenu sous l'adresse à empreinte.`);
+  assert.equal(fresh.headers.get('ETag'), await tag(`/${file}`), `${file} : même ETag.`);
+  for (const stale of ['59', 'ancienne', version.slice(0, 11), `${version}0`, '']) {
+    assert.equal((await get(`/${file}?v=${stale}`)).headers.get('Cache-Control'), 'no-cache', `${file} : empreinte « ${stale} » non figée.`);
+  }
+  const revalidated = await get(`/${file}?v=${version}`, { 'If-None-Match': fresh.headers.get('ETag') });
+  assert.equal(revalidated.status, 304);
+  assert.equal(revalidated.headers.get('Cache-Control'), IMMUTABLE);
+}
+assert.equal(IMMUTABLE, 'public, max-age=31536000, immutable');
+// La page elle-même est toujours revalidée : c'est elle qui annonce les nouvelles empreintes.
+const page = await get('/index.html');
+for (const path of ['/', '/index.html']) {
+  assert.equal((await get(`${path}?v=${(await tag(path)).slice(1, 13)}`)).headers.get('Cache-Control'), 'no-cache', `${path} : jamais figée.`);
+}
+assert.match(await page.text(), /<script type="module" src="game\.mjs\?v=[0-9a-f]{12}"><\/script>/);
 // Inchangé : 404, 405 et API sans ETag.
 assert.equal((await get('/inconnu.mjs')).status, 404);
 assert.equal((await get('/game.mjs', {}, 'POST')).status, 405);
 const api = await get('/api/stats');
 assert.equal(api.headers.get('ETag'), null, 'Les réponses de l\'API ne portent pas d\'ETag.');
-console.log('OK · ETag et 304 sur les fichiers du jeu, API inchangée');
+console.log('OK · ETag et 304 sur les fichiers du jeu, adresses à empreinte gardées un an, page toujours revalidée, API inchangée');

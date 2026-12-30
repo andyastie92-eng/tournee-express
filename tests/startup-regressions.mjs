@@ -2,17 +2,34 @@
 // en chemins relatifs, après les scripts d'entrée, sans toucher aux scripts eux-mêmes.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { ENTRY_SCRIPTS, importsOf, preloadList } from '../scripts/module-graph.mjs';
+import { ENTRY_SCRIPTS, importsOf, preloadList, refreshIndex, versioned, versionOf } from '../scripts/module-graph.mjs';
 
 const html = readFileSync('public/index.html', 'utf8');
-const listed = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(match => match[1]);
+const hrefs = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(match => match[1]);
+const listed = hrefs.map(href => href.replace(/\?v=[0-9a-f]+$/, ''));
 const expected = preloadList('public');
 
 assert.ok(expected.length >= 40, 'Le graphe des imports semble incomplet.');
-assert.deepEqual(listed, expected, 'Préchargements à régénérer : node scripts/module-graph.mjs');
+assert.deepEqual(listed, expected, 'Préchargements à régénérer : node scripts/module-graph.mjs --write');
+// Adresses à empreinte : chaque préchargement, script d'entrée et styles.css porte l'empreinte de son contenu actuel,
+// et la carte d'imports redirige chaque import relatif vers la même adresse (sinon le module serait chargé deux fois).
+assert.equal(refreshIndex(html), html, 'Empreintes ou préchargements périmés : node scripts/module-graph.mjs --write');
+assert.deepEqual(hrefs, expected.map(file => versioned('public', file)));
+assert.match(versionOf('public', 'game.mjs'), /^[0-9a-f]{12}$/);
+const mapTag = html.match(/<script type="importmap">([^<]+)<\/script>/);
+assert.ok(mapTag, 'Carte d\'imports présente.');
+const { imports } = JSON.parse(mapTag[1]);
+for (const file of readdirSync('public').filter(name => name.endsWith('.mjs'))) {
+  assert.equal(imports[`./${file}`], `./${versioned('public', file)}`, `${file} : import redirigé vers son adresse à empreinte.`);
+}
+for (const file of ENTRY_SCRIPTS) assert.ok(html.includes(`<script type="module" src="${versioned('public', file)}"></script>`), `${file} : script d'entrée à empreinte.`);
+assert.ok(html.indexOf('type="importmap"') < Math.min(html.indexOf('<script type="module"'), html.indexOf('rel="modulepreload"')), 'Carte d\'imports avant tout chargement de module.');
+assert.equal(html.match(/type="importmap"/g).length, 1, 'Une seule carte d\'imports.');
+// Un changement de contenu change l'empreinte (le navigateur ne garde jamais un ancien fichier sous la nouvelle adresse).
+assert.notEqual(versionOf('public', 'game.mjs'), versionOf('public', 'stats.mjs'));
 assert.equal(new Set(listed).size, listed.length, 'Préchargement en double.');
 for (const file of listed) {
-  assert.ok(!file.startsWith('/') && !file.includes('?'), `${file} : chemin relatif sans version, identique à l'import.`);
+  assert.ok(!file.startsWith('/') && !file.includes('?'), `${file} : chemin relatif, identique à l'import.`);
   assert.ok(existsSync(`public/${file}`), `${file} introuvable.`);
   assert.ok(!ENTRY_SCRIPTS.includes(file), `${file} est déjà un script d'entrée.`);
 }
@@ -31,8 +48,7 @@ assert.ok(fontSheet > 0, 'Feuille des polices (mêmes familles, display=swap) li
 const preApi = html.indexOf('<link rel="preconnect" href="https://fonts.googleapis.com">');
 const preStatic = html.indexOf('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
 assert.ok(preApi > 0 && preStatic > 0 && Math.max(preApi, preStatic) < fontSheet, 'Preconnect (gstatic en crossorigin) avant la feuille des polices.');
-assert.ok(fontSheet < html.indexOf('href="styles.css?v=59"'), 'Polices déclarées avant styles.css, comme avec l\'ancien @import.');
-assert.match(html, /<script type="module" src="game\.mjs\?v=59"><\/script>/);
+assert.ok(fontSheet < html.indexOf(`href="${versioned('public', 'styles.css')}"`), 'Polices déclarées avant styles.css, comme avec l\'ancien @import.');
 // Icône d'onglet intégrée à la page : sans elle, le navigateur demande /favicon.ico (404 au chargement et au départ de la tournée).
 const icons = [...html.matchAll(/<link rel="icon" href="([^"]+)">/g)].map(match => match[1]);
 assert.equal(icons.length, 1, 'Une icône d\'onglet déclarée dans index.html.');
