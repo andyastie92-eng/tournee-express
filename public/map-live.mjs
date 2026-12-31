@@ -13,6 +13,7 @@ import { createStreetLayout, drawStreetGround } from './street-layout.mjs';
 import { drawRoadsideUnder, drawCyclePaths } from './landes-roadside.mjs';
 import { makeCityHeightField, paintCinematicGrade } from './cinematic-light.mjs';
 import { createGpuTimer } from './render-budget.mjs';
+import { meshVertices } from './mesh-data.mjs';
 
 const bounds = { left: -600, top: -600, right: 1520, bottom: 1175 };
 const sunDirection = [-.63, .56, .54];
@@ -26,7 +27,6 @@ const carLogoSurface = 13;
 const vertexStride = 80;
 const near = 18;
 const far = 2800;
-const vector = (point, z = 0) => [point.x, point.y, point.z ?? z];
 const subtract = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -325,33 +325,17 @@ function compileProgram(gl) {
   return program;
 }
 
-function rgba(hex) {
-  return [0, 2, 4, 6].map(index => hex.length > index + 1 ? Number.parseInt(hex.slice(index + 1, index + 3), 16) / 255 : 1);
+function surfaceOf(finish) {
+  const signIndex = sceneSigns.indexOf(finish);
+  return streetMaterials[finish]?.id ??
+    (finish === carLogoFinish ? carLogoSurface : finish === 'lamp' ? lampSurface : signIndex < 0 ? 0 : signSurface + signIndex);
 }
 
 function mesh(gl, faces, anchors) {
-  const vertices = [];
-  const coordinates = [[1, 0], [0, 0], [0, 1], [1, 1]];
-  for (const face of faces) {
-    const [shape, hex, finish] = face;
-    if (!hex) continue;
-    const color = rgba(hex);
-    const points = shape.map(point => vector(point));
-    const signIndex = sceneSigns.indexOf(finish);
-    const surface = streetMaterials[finish]?.id ??
-      (finish === carLogoFinish ? carLogoSurface : finish === 'lamp' ? lampSurface : signIndex < 0 ? 0 : signSurface + signIndex);
-    const normal = unit(cross(subtract(points[1], points[0]), subtract(points[2], points[0])));
-    const tangent = unit(subtract(points[0], points[1]));
-    const anchor = anchors?.get(face) ?? noAnchor;
-    for (let index = 1; index < points.length - 1; index += 1) {
-      for (const corner of [0, index, index + 1]) {
-        vertices.push(...points[corner], ...normal, ...color, ...(coordinates[corner] ?? coordinates[0]), surface, ...tangent, ...anchor);
-      }
-    }
-  }
+  const vertices = meshVertices(faces, anchors, surfaceOf, noAnchor);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
   return { buffer, count: vertices.length / (vertexStride / 4) };
 }
 
