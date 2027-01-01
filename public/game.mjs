@@ -5,7 +5,7 @@ import { initHumanHub } from './human-hub.mjs';
 import { paintAmbientLife } from './ambient-life.mjs';
 import { MAP_VERSION, width, height, home, restaurants, destinations, distance, interpolate, makeMap, drawMap, overviewProjection } from './map.mjs';
 import { makeProjection, makeMap3D, drawCar3D, createScenery } from './map-3d.mjs';
-import { createLiveCity, createPerspectiveCity, cityCamera, drawAndyCarPreview } from './map-live.mjs';
+import { createLiveCity, prepareLiveCity, createPerspectiveCity, cityCamera, drawAndyCarPreview } from './map-live.mjs';
 import { getCarLogo } from './car-logo.mjs';
 import { DAILY_ORDER_LIMIT, RESTAURANT_MILESTONES, couriers, courierUnlocked, customerReview, reviews, parisDay, dailyActivity, challengeFor, medalFor, nextMedal, deliveryOutcome, recordDelivery, teamTokensFor } from './progression.mjs';
 import { ROUND_TIME, EXPRESS_TIME, EXPRESS_ORDER_COUNT, FLASH_SLOT, COUNTER_SEED_PREFIX, RUSH_SEED_PREFIX, RUSH_ORDER_COUNT, RUSH_WAVE_INTERVAL, EXPANDED_LOCAL_SEED_PREFIX, GUIDED_EXPANDED_LOCAL_SEED_PREFIX, openRestaurantCount, createOrderGenerator, initialOrders, replaceOrder, deliveryTimes, groupedDeliveryTimes, canGroupOrders, supportsGroupedOrders, localScenario, lastMinuteOrder, counterOffer, rushOrders, expressChallenge, withLongerDeadlines, withMatchingMeals } from './round.mjs';
@@ -713,6 +713,25 @@ function installMapGestures() {
     const focus = zoomTarget < .15 ? hitGround(event.clientX, event.clientY) : undefined;
     setZoom(zoomTarget - Math.sign(event.deltaY) * .14, focus);
   }, { passive: false });
+}
+
+// Moment calme de l'accueil : la ville 3D se prépare par petites étapes (le navigateur reprend la main entre elles),
+// puis se construit quand le navigateur est libre, pour que « Jouer » l'ouvre sans longue attente.
+// Si le joueur passe en 3D avant, setView termine simplement ce qui manque.
+const whenIdle = (timeout = 1000) => new Promise(resolve => 'requestIdleCallback' in window
+  ? requestIdleCallback(() => resolve(), { timeout }) : setTimeout(resolve, 50));
+async function warmLiveCity() {
+  await whenIdle(3000);
+  if (webglAttempted || view === '3d') return;
+  if (!await prepareLiveCity(() => whenIdle())) return;
+  await whenIdle(3000);
+  if (webglAttempted || view === '3d' || document.hidden) return;
+  webglAttempted = true;
+  try {
+    webglCity = createLiveCity(liveCanvas);
+  } catch (error) {
+    console.warn('La scène 3D en temps réel est indisponible.', error);
+  }
 }
 
 function setView(next, angle = camera, force = false) {
@@ -2420,3 +2439,4 @@ if (new URLSearchParams(location.search).get('voiture') === 'andy') openAndyCar(
 else if (isFirstGuide()) driverGuide.open();
 
 document.body.classList.remove('is-loading');
+void warmLiveCity();
