@@ -80,7 +80,7 @@ assert.ok(after < before, `écriture directe plus rapide (${after.toFixed(0)} ms
 // Branchement : map-live.mjs passe par meshVertices et envoie le Float32Array tel quel.
 const live = await readFile(new URL('../public/map-live.mjs', import.meta.url), 'utf8');
 assert.match(live, /import \{ meshVertices \} from '\.\/mesh-data\.mjs';/);
-assert.match(live, /const vertices = meshVertices\(faces, anchors, surfaceOf, noAnchor\);/);
+assert.match(live, /const vertices = faces instanceof Float32Array \? faces : meshVertices\(faces, anchors, surfaceOf, noAnchor\);/);
 assert.match(live, /gl\.bufferData\(gl\.ARRAY_BUFFER, vertices, gl\.STATIC_DRAW\)/);
 assert.doesNotMatch(live, /vertices\.push\(/, 'plus de remplissage par push');
 

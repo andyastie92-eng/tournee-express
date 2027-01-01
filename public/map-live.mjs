@@ -332,7 +332,8 @@ function surfaceOf(finish) {
 }
 
 function mesh(gl, faces, anchors) {
-  const vertices = meshVertices(faces, anchors, surfaceOf, noAnchor);
+  // Accepte des faces ou des sommets déjà préparés (prepareLiveCity).
+  const vertices = faces instanceof Float32Array ? faces : meshVertices(faces, anchors, surfaceOf, noAnchor);
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -544,6 +545,97 @@ function signageTexture(gl) {
 }
 
 const roadCell = 150;
+const blockSize = 115;
+
+// Préparation de la ville 3D sans WebGL (décor, textures dessinées en 2D, sommets), en petites étapes :
+// le jeu peut la faire pendant un moment calme de l'accueil (prepareLiveCity) et rendre la main entre deux étapes.
+// createLiveCity termine d'un coup ce qui manque : même ville, mêmes sommets, dans le même ordre.
+const stepBudget = 40;
+function* cityPreparation(out) {
+  let since = performance.now();
+  const tired = () => performance.now() - since > stepBudget;
+  const rest = () => { since = performance.now(); };
+  ({ objects: out.objects, facades: out.facades } = createScenery());
+  out.streets = createStreetLayout(out.objects);
+  yield; rest();
+  out.terrain = terrainImage(out.objects, out.streets, 2048);
+  yield; rest();
+  out.finishAtlas = makeFinishAtlas();
+  yield; rest();
+  out.waterMask = makeWaterMask();
+  yield; rest();
+  out.heightField = makeCityHeightField(out.objects, bounds);
+  yield; rest();
+  const { objects, streets } = out;
+  const cityGroups = new Map();
+  for (const object of objects) {
+    const gx = Math.floor(object.center.x / blockSize), gy = Math.floor(object.center.y / blockSize), key = gx + ':' + gy;
+    if (!cityGroups.has(key)) cityGroups.set(key, { x: (gx + .5) * blockSize, y: (gy + .5) * blockSize, faces: [], coarse: [] });
+    cityGroups.get(key).faces.push(...object.faces); cityGroups.get(key).coarse.push(...(object.coarse ?? object.faces));
+  }
+  const anchors = sceneryAnchors(objects);
+  out.city = [];
+  for (const { x, y, faces, coarse } of cityGroups.values()) {
+    out.city.push({ x, y, model: meshVertices(faces, anchors, surfaceOf, noAnchor), coarse: meshVertices(coarse, anchors, surfaceOf, noAnchor) });
+    if (tired()) { yield; rest(); }
+  }
+  // Routes regroupées par îlot (un appel de dessin par îlot au lieu d'un par tronçon).
+  // Ordre d'origine conservé dans chaque îlot ; rayon englobant = au moins les mêmes tronçons visibles.
+  const roadCells = new Map();
+  for (const feature of streets.features) {
+    if (!feature.faces.length) continue;
+    const key = Math.floor(feature.center.x / roadCell) + ':' + Math.floor(feature.center.y / roadCell);
+    if (!roadCells.has(key)) roadCells.set(key, []);
+    roadCells.get(key).push(feature);
+  }
+  out.roads = [];
+  for (const members of roadCells.values()) {
+    const center = { x: members.reduce((sum, { center }) => sum + center.x, 0) / members.length,
+      y: members.reduce((sum, { center }) => sum + center.y, 0) / members.length };
+    const radius = Math.max(...members.map(feature => Math.hypot(feature.center.x - center.x, feature.center.y - center.y) + feature.radius));
+    out.roads.push({ center, radius, vertices: meshVertices(members.flatMap(({ faces }) => faces), undefined, surfaceOf, noAnchor) });
+    if (tired()) { yield; rest(); }
+  }
+  const groupedDetails = new Map();
+  for (const { center, details } of objects) {
+    if (!details?.length) continue;
+    const x = Math.floor(center.x / blockSize);
+    const y = Math.floor(center.y / blockSize);
+    const key = x + ':' + y;
+    if (!groupedDetails.has(key)) groupedDetails.set(key, { x: (x + .5) * blockSize, y: (y + .5) * blockSize, faces: [] });
+    groupedDetails.get(key).faces.push(...details);
+  }
+  out.blocks = [];
+  for (const { x, y, faces } of groupedDetails.values()) {
+    out.blocks.push({ x, y, vertices: meshVertices(faces, anchors, surfaceOf, noAnchor) });
+    if (tired()) { yield; rest(); }
+  }
+  out.ready = true;
+}
+
+let preparation = null;
+const startPreparation = () => { if (!preparation) { const data = {}; preparation = { data, steps: cityPreparation(data) }; } return preparation; };
+
+// Avance la préparation étape par étape ; `pause()` rend la main au navigateur entre deux étapes.
+// Sans effet si la ville est déjà prête ou construite. Renvoie true quand tout est prêt.
+export async function prepareLiveCity(pause = () => new Promise(resolve => setTimeout(resolve, 0))) {
+  const current = startPreparation();
+  while (!current.data.ready) {
+    if (preparation !== current) return false;
+    if (current.steps.next().done) break;
+    await pause();
+  }
+  return preparation === current && Boolean(current.data.ready);
+}
+
+// Termine la préparation (d'un coup si besoin) et la confie à la ville qui se construit ; la suivante repart de zéro.
+function takePreparedCity() {
+  const { data, steps } = startPreparation();
+  while (!data.ready && !steps.next().done);
+  preparation = null;
+  return data;
+}
+
 export function createLiveCity(canvas) {
   const gl = canvas.getContext('webgl', { alpha: false, depth: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return null;
@@ -561,13 +653,13 @@ export function createLiveCity(canvas) {
   const gpuTimer = createGpuTimer(gl);
   let statGroup = 'city', groundValue = -1;
   const forget = model => { if (model?.vao) vaoExt.deleteVertexArrayOES(model.vao); if (model) gl.deleteBuffer(model.buffer); };
-  const { objects, facades } = createScenery();
-  const streets = createStreetLayout(objects);
-  bindTexture(gl, 0, terrainImage(objects, streets, 2048));
+  const { objects, facades, streets, terrain, finishAtlas, waterMask, heightField, city: preparedCity, roads: preparedRoads,
+    blocks: preparedBlocks } = takePreparedCity();
+  bindTexture(gl, 0, terrain);
   signageTexture(gl);
-  bindTexture(gl, 2, makeFinishAtlas(), false);
-  bindTexture(gl, 3, makeWaterMask());
-  bindTexture(gl, 5, makeCityHeightField(objects, bounds));
+  bindTexture(gl, 2, finishAtlas, false);
+  bindTexture(gl, 3, waterMask);
+  bindTexture(gl, 5, heightField);
   const logo = getCarLogo();
   const blank = document.createElement('canvas');
   blank.width = blank.height = 1;
@@ -577,41 +669,10 @@ export function createLiveCity(canvas) {
     { x: bounds.left, y: bounds.top }, { x: bounds.right, y: bounds.top },
     { x: bounds.right, y: bounds.bottom }, { x: bounds.left, y: bounds.bottom },
   ], '#ffffff']]);
-  const cityGroups = new Map();
-  for(const object of objects){
-    const gx=Math.floor(object.center.x/115),gy=Math.floor(object.center.y/115),key=gx+':'+gy;
-    if(!cityGroups.has(key))cityGroups.set(key,{x:(gx+.5)*115,y:(gy+.5)*115,faces:[],coarse:[]});
-    cityGroups.get(key).faces.push(...object.faces);cityGroups.get(key).coarse.push(...(object.coarse??object.faces));
-  }
-  const anchors = sceneryAnchors(objects);
-  const city = [...cityGroups.values()].map(({x,y,faces,coarse})=>({x,y,model:mesh(gl,faces,anchors),coarse:mesh(gl,coarse,anchors)}));
+  const city = preparedCity.map(({ x, y, model, coarse }) => ({ x, y, model: mesh(gl, model), coarse: mesh(gl, coarse) }));
   const obstacles = cameraObstacles(objects);
-  // Routes regroupées par îlot (un appel de dessin par îlot au lieu d'un par tronçon).
-  // Ordre d'origine conservé dans chaque îlot ; rayon englobant = au moins les mêmes tronçons visibles.
-  const roadCells = new Map();
-  for (const feature of streets.features) {
-    if (!feature.faces.length) continue;
-    const key = Math.floor(feature.center.x / roadCell) + ':' + Math.floor(feature.center.y / roadCell);
-    if (!roadCells.has(key)) roadCells.set(key, []);
-    roadCells.get(key).push(feature);
-  }
-  const roadModels = [...roadCells.values()].map(members => {
-    const center = { x: members.reduce((sum, { center }) => sum + center.x, 0) / members.length,
-      y: members.reduce((sum, { center }) => sum + center.y, 0) / members.length };
-    const radius = Math.max(...members.map(feature => Math.hypot(feature.center.x - center.x, feature.center.y - center.y) + feature.radius));
-    return { center, radius, model: mesh(gl, members.flatMap(({ faces }) => faces)) };
-  });
-  const groupedDetails = new Map();
-  const blockSize = 115;
-  for (const { center, details } of objects) {
-    if (!details?.length) continue;
-    const x = Math.floor(center.x / blockSize);
-    const y = Math.floor(center.y / blockSize);
-    const key = x + ':' + y;
-    if (!groupedDetails.has(key)) groupedDetails.set(key, { x: (x + .5) * blockSize, y: (y + .5) * blockSize, faces: [] });
-    groupedDetails.get(key).faces.push(...details);
-  }
-  const blocks = [...groupedDetails.values()].map(({ x, y, faces }) => ({ x, y, model: mesh(gl, faces, anchors) }));
+  const roadModels = preparedRoads.map(({ center, radius, vertices }) => ({ center, radius, model: mesh(gl, vertices) }));
+  const blocks = preparedBlocks.map(({ x, y, vertices }) => ({ x, y, model: mesh(gl, vertices) }));
   let communityModel=null,communityLevel=0;
   const carMeshes = new Map();
   const npcLife=createNpcLife({objects,facades}),npcMeshes=new Map();
