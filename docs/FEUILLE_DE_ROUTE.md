@@ -97,6 +97,23 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - **web.dev, « Optimize CLS » :** « add a `min-height` CSS rule to reserve space » pour ce qui apparaît plus tard. Source : https://web.dev/articles/optimize-cls. Appliqué le 02/01 : rangée des boutons sous la carte à 44 px dès l'accueil sur ordinateur (le bouton du coffre ne fait plus sauter la carte).
 
 ## À faire, dans l'ordre (une ligne = une journée, sauf mention)
+### Refonte immersive (demande d'Andy du 02/01/2027, prioritaire, dans cet ordre)
+Choix d'Andy du 02/01 : une étape par jour par la tâche quotidienne ; menu = écrans existants renommés (pas de classement entre joueurs) ; style landais illustré, plus riche, pas de semi-réalisme lourd. Économie, sauvegardes et règles intangibles inchangées ; tout ajout 3D mesuré et allégé en « Fluidité ».
+- [x] Étape 1 — Plein écran 3D : l'accueil passe seul en 3D dès que la ville est prête (jamais pendant le guide, une tournée, un panneau, ni si le joueur a choisi « Plan ») ; bouton de vrai plein écran du navigateur dans le menu (caché là où l'API manque, Safari iPhone). *(02/01 : 3D à l'accueil à ≈ 1,8 s (ordinateur) et ≈ 1,45 s (téléphone) du chargement ; sonde `tools/playtest/arrivee-3d.py`.)*
+- [ ] Étape 1, suite — Surface de jeu : mesurer la part de l'écran prise par les bandeaux (ordinateur ≈ 300 px sur 800 : menu 56, score 72, outils 50, étapes 33, boutons 56, état 34) ; fusionner score, outils et étapes en une seule barre fine posée sur la 3D, sans rien retirer.
+- [ ] Étape 2 — Menu supérieur compact et translucide, regroupant les écrans existants sous des noms clairs : Jeu 3D, Carte, Équipe (livreurs), Garage (voiture d'Andy, tenues), Histoires, Missions (défi du jour, objectifs), Statistiques, Mes gains (finances), Réglages ; tout s'ouvre en panneau superposé. Garder chaque bouton actuel accessible.
+- [ ] Étape 3 — HUD de livraison : panneau Clients, carte « En route avec… » et suivi réduits de 30 à 40 % (essentiel seulement, détails au toucher), repliables, jamais sur la voiture ni la route devant elle ; lisibilité vérifiée sur téléphone 390×760.
+- [ ] Étape 4 — Carte 2D dans un onglet « Carte » du menu : restaurants, clients, itinéraire et position de la voiture ; retour instantané à la 3D sans interrompre la livraison.
+- [ ] Étape 5 — Trottoirs, bordures, passages piétons et marquages au sol près de la caméra (allégés en « Fluidité »).
+- [ ] Étape 6 — Ambiances par secteur : bourg et commerces, quartiers résidentiels, pinède, départementales, bords de lac, plage et dunes (palette, végétation, mobilier propres à chacun).
+- [ ] Étape 7 — Façades et toitures plus variées (moins de répétition), mobilier urbain (bancs, panneaux, lampadaires, poubelles).
+- [ ] Étape 8 — Ciel dégradé et brume de distance légère ; lumière ambiante plus douce ; reflets simples sur la voiture.
+- [ ] Étape 9 — Caméra de poursuite : distance qui suit la vitesse, mouvements lissés, jamais cachée par un bâtiment (toits estompés existants) ; coupée avec la réduction des mouvements.
+- [ ] Étape 10 — Voitures de décor et passants : plus de variété, marche plus naturelle, roues qui tournent.
+- [ ] Étape 11 — Qualité graphique en quatre niveaux (Faible, Moyen, Élevé, Ultra) plus « Automatique », à partir des réglages actuels (Fluidité, Économie de batterie, résolution automatique) ; viser 60 img/s sur appareil performant, 30 stables ailleurs.
+- [ ] Étape 12 — Optimisations selon mesures : niveaux de détail, instanciation des objets répétés (pins, lampadaires), élimination hors champ, textures plus légères.
+- [ ] Étape 13 — Vérification complète sur ordinateur et téléphone de toutes les fonctions existantes (tournée, guide, histoires, équipe, carnet, gains, réglages, sauvegardes).
+
 ### Fluidité et jouabilité
 - [x] Mesurer la fluidité réelle : compteur d'images en option développeur, temps de rendu par vue, nombre d'appels de dessin. Réduire les appels de dessin des détails (regroupement par îlot déjà en place ; vérifier les pins et les PNJ). *(20/12 : compteur, VAO, routes regroupées ; PNJ = 1 à 6 appels, détails ≈ 13, rien à regrouper de plus aujourd'hui.)*
 - [x] Toucher : agrandir la zone sensible des épingles clients en vue rue quand elles se chevauchent ; viser l'épingle la plus proche du doigt. *(21/12 : `public/tap-target.mjs`, portée 30 px au doigt, 22 px à la souris, marge au-delà des grandes épingles.)*
@@ -156,6 +173,7 @@ Ce document guide la tâche quotidienne. Chaque jour, une amélioration concrèt
 - [ ] Fêtes datées supplémentaires, sans inventer de date locale réelle (vérifier toute date réelle avant de l'utiliser).
 
 ## Fait
+- 02/01/2027 (après-midi) : refonte immersive, étape 1 : arrivée directe en 3D et vrai plein écran, test `tests/immersive-regressions.mjs`, sonde `tools/playtest/arrivee-3d.py`.
 - 02/01/2027 : départ de tournée sans image jetée ni double redimensionnement (taille prise avant le premier dessin, rangée de boutons stable sur ordinateur), test `tests/resize-regressions.mjs`, sonde `tools/playtest/redimension.py`.
 - 31/12/2026 : ouverture de la ville 3D deux fois plus rapide (sommets écrits directement dans un `Float32Array`), test `tests/mesh-regressions.mjs`, sonde `tools/playtest/ouverture-3d.py`.
 - 26/12/2026 : écran de chargement vivant (voiture Speed Food entre les pins) et « Je connais déjà : jouer » dès la première étape du guide, tests dans `tests/startup-regressions.mjs`.

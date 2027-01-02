@@ -722,16 +722,29 @@ const whenIdle = (timeout = 1000) => new Promise(resolve => 'requestIdleCallback
   ? requestIdleCallback(() => resolve(), { timeout }) : setTimeout(resolve, 50));
 async function warmLiveCity() {
   await whenIdle(3000);
-  if (webglAttempted || view === '3d') return;
+  if (webglAttempted) { arriveIn3D(); return; }
+  if (view === '3d') return;
   if (!await prepareLiveCity(() => whenIdle())) return;
   await whenIdle(3000);
-  if (webglAttempted || view === '3d' || document.hidden) return;
+  if (webglAttempted || document.hidden) { arriveIn3D(); return; }
+  if (view === '3d') return;
   webglAttempted = true;
   try {
     webglCity = createLiveCity(liveCanvas);
   } catch (error) {
     console.warn('La scène 3D en temps réel est indisponible.', error);
   }
+  arriveIn3D();
+}
+
+// Arrivée dans le jeu (refonte immersive, 02/01/2027) : dès que la ville 3D est prête, l'accueil passe
+// de la carte 2D à la rue, à côté de la voiture. Jamais pendant le guide, une tournée ou un panneau ouvert,
+// ni si le joueur a lui-même choisi « Plan » entre-temps.
+let planChosen = false;
+function arriveIn3D() {
+  if (planChosen || view !== 'plan' || status !== 'ready' || training || document.hidden) return;
+  if (document.querySelector('dialog[open]') || gameScreen.panelOpen()) return;
+  setZoom(1, courier, true);
 }
 
 function setView(next, angle = camera, force = false) {
@@ -1315,6 +1328,33 @@ function updateFullAction() {
 }
 
 const boardPosition = document.createComment('Carte');
+
+// Vrai plein écran du navigateur (barre d'adresse et onglets masqués). Bouton caché là où l'API
+// n'existe pas (Safari sur iPhone) ; Échap ou le même bouton en sortent.
+function initScreenFullscreen() {
+  const button = $('screen-fullscreen');
+  const root = document.documentElement;
+  const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
+  const current = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+  if (!request || !exit || (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) === false) return;
+  const sync = () => {
+    const on = Boolean(current());
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+    button.title = button.getAttribute('aria-label');
+  };
+  button.hidden = false;
+  sync();
+  button.addEventListener('click', () => {
+    try {
+      const result = current() ? exit.call(document) : request.call(root, { navigationUI: 'hide' });
+      result?.catch?.(() => {});
+    } catch {}
+  });
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+}
 
 function toggleFullMap() {
   if (mapDialog.open) {
@@ -2287,7 +2327,7 @@ $('full-action').addEventListener('click', () => void start());
 $('map-3d').addEventListener('click', () => {
   if (view === 'plan') changeZoom(1);
 });
-$('map-plan').addEventListener('click', showPlan);
+$('map-plan').addEventListener('click', () => { planChosen = true; showPlan(); });
 $('story-map').addEventListener('click', () => setZoom(0));
 $('map-turn').addEventListener('click', () => setView('3d', 1 - camera));
 $('map-light').addEventListener('click', () => {
@@ -2465,5 +2505,6 @@ initRewards(wallet => {
 if (new URLSearchParams(location.search).get('voiture') === 'andy') openAndyCar();
 else if (isFirstGuide()) driverGuide.open();
 
+initScreenFullscreen();
 document.body.classList.remove('is-loading');
 void warmLiveCity();
