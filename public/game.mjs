@@ -1429,6 +1429,7 @@ async function start(practice = false) {
   gameScreen.openOrders();
   startTime = performance.now();
   if(view==='plan')setZoom(1,courier,true);
+  syncMapSize();
   paint();
   scheduleTick();
 }
@@ -2204,22 +2205,41 @@ function syncCargoControls() {
   const button=$('map-trunk');
   button.hidden=view!=='3d'||Boolean(active)||Boolean(selectedOrder)||training||next;
 }
-function resizeMap(displayWidth, displayHeight) {
+function sizeBuffer(target, bufferWidth, bufferHeight) {
+  const changed = target.width !== bufferWidth || target.height !== bufferHeight;
+  if (target.width !== bufferWidth) target.width = bufferWidth;
+  if (target.height !== bufferHeight) target.height = bufferHeight;
+  return changed;
+}
+// redraw : true (toujours), false (le dessin suit juste après), 'changed' (seulement si un tampon a changé).
+function resizeMap(displayWidth, displayHeight, redraw = true) {
   if (!displayWidth || !displayHeight) return;
   mapSize = { width: displayWidth, height: displayHeight };
   clientPinSize = 0;
   mapAspect = displayWidth / displayHeight;
   syncOverviewProjection();
   const pixelRatio = gameSettings.ratio(displayWidth, displayHeight);
-  canvas.width = Math.round(displayWidth * pixelRatio);
-  canvas.height = Math.round(displayHeight * pixelRatio);
+  let changed = sizeBuffer(canvas, Math.round(displayWidth * pixelRatio), Math.round(displayHeight * pixelRatio));
   context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-  liveCanvas.width = Math.round(displayWidth * pixelRatio);
-  liveCanvas.height = Math.round(displayHeight * pixelRatio);
-  perspectiveCanvas.width = liveCanvas.width;
-  perspectiveCanvas.height = liveCanvas.height;
-  if (useLiveCity) refreshLiveMap();
-  else { reprojectMapPins(); paint(); }
+  // Tampon 3D : n'écrire que la dimension qui change (chaque écriture, même identique, peut
+  // réallouer le tampon WebGL et attendre la fin de l'image en cours sur certains navigateurs).
+  changed = sizeBuffer(liveCanvas, Math.round(displayWidth * pixelRatio), Math.round(displayHeight * pixelRatio)) || changed;
+  changed = sizeBuffer(perspectiveCanvas, liveCanvas.width, liveCanvas.height) || changed;
+  if (redraw === 'changed') redraw = changed;
+  if (useLiveCity) { if (redraw) refreshLiveMap(); else { updateLiveCamera(); reprojectMapPins(); } }
+  else { reprojectMapPins(); if (redraw) paint(); }
+}
+// Au départ d'une tournée, la rangée du bouton « Jouer » disparaît et la carte grandit. Sans cette
+// lecture, le jeu dessinait d'abord une image à l'ancienne taille, aussitôt jetée, et le redimensionnement
+// qui suivait devait attendre qu'elle soit finie. On prend donc la nouvelle taille avant de dessiner ;
+// l'observateur de taille, qui la voit ensuite, n'a plus rien à refaire.
+let syncedMapSize = null;
+function syncMapSize() {
+  const style = getComputedStyle(mapContent);
+  const displayWidth = parseFloat(style.width), displayHeight = parseFloat(style.height);
+  if (!displayWidth || !displayHeight || (displayWidth === mapSize.width && displayHeight === mapSize.height)) return;
+  syncedMapSize = { width: displayWidth, height: displayHeight };
+  resizeMap(displayWidth, displayHeight, false);
 }
 const gameSettings = initGameSettings(() => resizeMap(mapSize.width, mapSize.height));
 const gameScreen = initGameScreen();
@@ -2284,7 +2304,14 @@ $('map-light').addEventListener('click', () => {
 $('map-zoom-in').addEventListener('click', () => changeZoom(1));
 $('map-zoom-out').addEventListener('click', () => changeZoom(-1));
 installMapGestures();
-new ResizeObserver(([entry]) => resizeMap(entry.contentRect.width, entry.contentRect.height)).observe(mapContent);
+new ResizeObserver(([entry]) => {
+  const { width: displayWidth, height: displayHeight } = entry.contentRect;
+  const synced = syncedMapSize;
+  syncedMapSize = null;
+  // Taille déjà prise au départ (le style calculé est arrondi au millième de pixel) : mise à jour exacte, sans redessiner.
+  const same = synced && Math.abs(synced.width - displayWidth) < .01 && Math.abs(synced.height - displayHeight) < .01;
+  resizeMap(displayWidth, displayHeight, same ? 'changed' : true);
+}).observe(mapContent);
 liveCanvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   webglCity = null;
