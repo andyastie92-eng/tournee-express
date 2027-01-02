@@ -42,6 +42,8 @@ button:active:not(:disabled) { filter: brightness(.94); }
 .secondary:disabled { color: #899da7; }
 .small { min-height: 36px; }
 .team-button { display: flex; align-items: center; gap: 7px; }
+.screen-fullscreen { display: grid; min-width: 38px; place-items: center; padding-inline: 8px; }
+.screen-fullscreen[aria-pressed="true"] { border-color: #f28b41; color: #ffd2ad; }
 .credit { border-radius: 5px; padding: 2px 5px; background: #3c3128; color: #ffc39f; font: 600 11px var(--mono); }
 
 .shell { padding-block: 23px 40px; }

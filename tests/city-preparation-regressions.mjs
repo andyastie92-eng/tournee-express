@@ -69,7 +69,8 @@ const game = await readFile(new URL('../public/game.mjs', import.meta.url), 'utf
 assert.match(game, /import \{ createLiveCity, prepareLiveCity,/);
 assert.match(game, /requestIdleCallback/);
 assert.match(game, /document\.body\.classList\.remove\('is-loading'\);\nvoid warmLiveCity\(\);/);
-assert.match(game, /if \(webglAttempted \|\| view === '3d'\) return;/);
+// Rien n'est reconstruit si la 3D existe déjà (02/01/2027 : l'accueil passe alors seulement en 3D).
+assert.match(game, /if \(webglAttempted\) \{ arriveIn3D\(\); return; \}\n  if \(view === '3d'\) return;/);
 const live = await readFile(new URL('../public/map-live.mjs', import.meta.url), 'utf8');
 assert.match(live, /= takePreparedCity\(\);/);
 
