@@ -802,7 +802,7 @@ dialog::backdrop { background: #070e14bf; }
 #map-light { display: flex; align-items: center; gap: 5px; }
 #map-light > span:first-child { font-size: 19px; }
 .map-actions, .map-dialog .map-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); align-items: stretch; }
-.map-actions #map-follow { grid-column: 1; grid-row: 1; justify-self: start; }
+.map-actions #map-follow { grid-column: 1; grid-row: 1; justify-self: start; min-height: 44px; }
 .map-actions :is(#map-pickup,#map-trunk) { grid-column: 2; grid-row: 1; justify-self: end; width: auto; min-height: 44px; max-width: 100%; text-align: center; justify-content: center; font-size: 14px; }
 .map-actions #full-action { grid-column: 1 / -1; grid-row: 2; }
 .trunk-notice { position: absolute; z-index: 8; right: 12px; bottom: 76px; max-width: calc(100% - 24px); padding: 8px 11px; border: 1px solid #9bbf97; border-radius: 8px; background: #19392fea; color: #e5f6da; pointer-events: none; font-size: 14px; font-weight: 700; }

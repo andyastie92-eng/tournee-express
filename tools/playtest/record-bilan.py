@@ -9,6 +9,10 @@ async def main():
     pg=await ctx.new_page(); errs=[]
     pg.on("pageerror",lambda e:errs.append(str(e)))
     c=pg.tap if mob else pg.click
+    async def skip():
+      # « Continuer » peut disparaître entre la vérification et le clic (course du script, pas du jeu).
+      try: await c("#counter-skip", timeout=2000)
+      except Exception: pass
     await pg.goto("http://127.0.0.1:4173/"); await pg.wait_for_timeout(5000)
     if await pg.is_visible("#driver-guide-exit"): await c("#driver-guide-exit")
     # Inject a modest local record, then reload
@@ -23,11 +27,11 @@ async def main():
         if await pg.is_visible("#map-next"): await c("#map-next"); await pg.wait_for_timeout(600)
       if not await pg.is_visible("#orders-drawer .order-row:not([disabled])"): break
       await c("#orders-drawer .order-row:not([disabled])"); await pg.wait_for_timeout(700)
-      if await pg.is_visible("#counter-skip"): await c("#counter-skip")
+      if await pg.is_visible("#counter-skip"): await skip()
       await c("#map-pickup")
       for _ in range(40):
         await pg.wait_for_timeout(250)
-        if await pg.is_visible("#counter-skip"): await c("#counter-skip")
+        if await pg.is_visible("#counter-skip"): await skip()
         if await pg.is_visible("#record-banner") and not shot:
           shot=1; await pg.screenshot(path=f"/home/claude/work/cmp/record-{int(mob)}.jpg",type="jpeg",quality=75)
         if await pg.is_visible("#map-next"): break
